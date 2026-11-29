@@ -1,0 +1,16 @@
+/* Una sola familia en toda la demo (PiBot y su documentación): Proxima Nova, la de Codex Atlanticus.
+   Los archivos van en demo/fuentes/ (fuera de git; los compra el usuario): ProximaNova-Light, -Regular, -Semibold, -Bold y
+   -Extrabold, en .woff2 o .woff. Si no están, sirve la instalada en Windows o por Adobe Fonts; si tampoco, la del sistema.
+   Para cambiar la fuente, basta con cambiar --fuente. */
+@font-face { font-family: 'Proxima Nova'; font-style: normal; font-weight: 300; font-display: swap;
+  src: local('Proxima Nova Light'), local('ProximaNova-Light'), url('fuentes/ProximaNova-Light.woff2') format('woff2'), url('fuentes/ProximaNova-Light.woff') format('woff'),
+    url('fuentes/ProximaNova-Regular.woff2') format('woff2'); }  /* sin la Light, la Regular (nunca otra familia) */
+@font-face { font-family: 'Proxima Nova'; font-style: normal; font-weight: 400; font-display: swap;
+  src: local('Proxima Nova'), local('Proxima Nova Regular'), local('ProximaNova-Regular'), url('fuentes/ProximaNova-Regular.woff2') format('woff2'), url('fuentes/ProximaNova-Regular.woff') format('woff'); }
+@font-face { font-family: 'Proxima Nova'; font-style: normal; font-weight: 600; font-display: swap;
+  src: local('Proxima Nova Semibold'), local('ProximaNova-Semibold'), url('fuentes/ProximaNova-Semibold.woff2') format('woff2'), url('fuentes/ProximaNova-Semibold.woff') format('woff'); }
+@font-face { font-family: 'Proxima Nova'; font-style: normal; font-weight: 700; font-display: swap;
+  src: local('Proxima Nova Bold'), local('ProximaNova-Bold'), url('fuentes/ProximaNova-Bold.woff2') format('woff2'), url('fuentes/ProximaNova-Bold.woff') format('woff'); }
+@font-face { font-family: 'Proxima Nova'; font-style: normal; font-weight: 800; font-display: swap;
+  src: local('Proxima Nova Extrabold'), local('ProximaNova-Extrabold'), url('fuentes/ProximaNova-Extrabold.woff2') format('woff2'), url('fuentes/ProximaNova-Extrabold.woff') format('woff'); }
+:root { --fuente: 'Proxima Nova', 'proxima-nova', system-ui, 'Segoe UI', sans-serif; }

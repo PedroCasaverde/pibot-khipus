@@ -1,0 +1,17 @@
+# Los datos del reto y los resultados no se incluyen ni se redistribuyen
+recursos/
+salidas/
+*.sqlite
+*.parquet
+*.zip
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+# PiBot: sus datos, las fotos de museos y las fuentes compradas se generan o se ponen aparte (README, sección 4)
+demo/datos/*
+!demo/datos/datos-demo.js
+demo/fotos/
+demo/fuentes/
+demo/capturas/
+demo/publicar/

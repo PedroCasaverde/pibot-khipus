@@ -1,0 +1,76 @@
+# Generada por quipu_lab.registro para N3-01 (calibracion).
+tipo: plantados
+ideas:
+- N3-01
+detector:
+  nombre: cadena_con_huecos
+  parametros: {}
+plantillas:
+- ficha_QU10001
+- papel_1549
+direccion: ambas
+tolerancia: intervalo
+nulo:
+  nombre: barajar_valores_vacios_fijos
+  modo: fijas
+  B: 1000
+semilla: 20261127
+corpus: oficial
+particion:
+  unidades_por_parte: 400
+ejecucion:
+  donde: local
+  procesos: auto
+  timeout_s: 3000
+experimento: E2-N3-01-cadena-con-huecos-v1-calibracion-gen2
+quipus:
+  seleccion: ninguno
+plantados:
+  tipos:
+  - homologo
+  niveles_ruido:
+  - 0.2
+  - 0.3
+  ensayos: 100
+  por_ensayo: 1
+  escalas:
+  - 0.5
+  - 2.0
+  semilla_ensayos: 20261129
+  p_borde: 0.8
+  p_grupo: 0.5
+  plantillas_origen:
+  - ficha_QU10001
+  - papel_1549
+  fondo: true
+  controles: 100
+  perfil_danos:
+    frac_vacio: 0.3
+    nudo: 0.4
+    decimal: 0.143
+    color: 0.2
+    indel: 0.257
+  p_corte_redondo: 0.2
+tamano: minima
+metricas:
+- R@5
+- P@5
+- AP
+- MRR
+- AUC
+- FPR@0.01
+- FPR@0.05
+- FPR@0.10
+- KS_D
+- delta_R@5_base
+- especificidad
+- especificidad_razon
+- R@5_senuelo
+- curva_recuperacion
+- spearman_z_largo
+- bloques_acertados
+- frac_evaluables
+- segundos_por_unidad
+compuerta: principal
+notas: 'Calibración de nivel A con los ensayos fijos de la O1. Se escala en tres tamaños:
+  minima, mediana y completa (REGLAS.md §3).'

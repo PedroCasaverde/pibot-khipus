@@ -1,0 +1,38 @@
+# Generada por herramientas/configs_4.py (etapa 4, corpus real). No editar a mano.
+experimento: E4-N0-02-cadena-ordenada-corpus-bc
+tipo: corpus
+ideas:
+- N0-02
+detector:
+  nombre: cadena_ordenada
+  parametros: {}
+plantillas:
+- ficha_QU10001
+- papel_1549
+direccion: ambas
+tolerancia: intervalo
+nulo:
+  nombre: barajar_valores_vacios_fijos
+  modo: besag_clifford
+  B: 20000
+  h: 10
+semilla: 20261128
+corpus: oficial
+quipus:
+  seleccion: elegibles
+tamano: minima
+particion:
+  unidades_por_parte: 50
+ejecucion:
+  donde: local
+  procesos: auto
+  timeout_s: 3600
+metricas:
+- p_valor
+- q_bh
+- z
+- frac_evaluables
+- segundos_por_unidad
+compuerta: ninguna
+preregistro: especificaciones/preregistro.yaml
+notas: 'Etapa 4: entrada de CB-01. p de Besag–Clifford (hasta 20.000, h = 10) para el valor q.'

@@ -1,0 +1,615 @@
+# Preregistro de la Hackatón Global del Quipu 2026 (diseño §2bis.5)
+#
+# Qué es: las decisiones que se fijan, con fecha, ANTES de mirar el ranking del corpus real. El motor se niega a escribir
+# el ranking real si este archivo no está en git sin cambios (quipu_lab/config.py, verificar_preregistro) y anota su
+# huella SHA-256 en la tabla `experimentos`. Lo escribió la etapa 3C el 28-nov-2026 con lo medido SOLO en plantados,
+# fondo barajado y controles barajados (nunca con el corpus real). Lo congela la etapa 4 con su commit de la tarea 1; si
+# la etapa 4 necesita cambiar algo, lo cambia ANTES de su primera corrida real y lo anota en `cambios` (al pie).
+version: 1
+fecha: "2026-11-28"
+escrito_por: "etapa 3C (combinaciones), modo desatendido"
+fuentes:
+  - etapas/registros/3C.md
+  - especificaciones/preregistro-borrador.md
+  - diseno-experimentos-y-metricas.md (§2bis)
+
+corpus:
+  principal: oficial            # la respuesta principal sale del corpus oficial; lo externo (ampliado) se reporta aparte
+  elegibles:
+    filtro: "al menos 10 cuerdas con valor, por unidad QU"
+    m: 445                      # 448 fichas; m se conoce antes de ver resultados (diseño §2bis.2)
+  filtro_nv02: "no (NV-02 no aprobó como filtro duro: pierde el 26 % de los plantados; O2)"
+
+plantillas:
+  principal: ficha_QU10001      # TP-07, charla del 27-nov (cuerdas 9 y 10 = oro y plata, restituidas)
+  variante: papel_1549          # se reporta al lado; no se elige la mejor después
+  cadenas_ficha: {estado: [800, 700, {aparte: 500}], comunidad: [800, 580, {aparte: 500}]}
+  grupos_fisicos: "los 7 de la web (1–2 | 3–6 | 7–12 | 13–21 | 22–24 | 25 | 26); N1-24 no usa el modelo de grupos de la ficha, solo los bordes de grupo del quipu"
+
+nulo:
+  referencia: barajar_valores_vacios_fijos     # N1-01 (O1, O2)
+  repetir_busqueda_en_cada_barajada: true      # N1-02
+  sensibilidad: [barajar_dentro_de_grupo, barajar_orden_de_grupos, generador_contable]   # O2: se reportan, no eligen
+
+tolerancia:
+  principal: intervalo          # vacíos como rangos [0, U], U = p99 de los valores de la misma ficha
+  sensibilidad: [exacta, relativa_5pct]
+
+detectores:                     # parámetros congelados por las oleadas (registros O1, O3); configs/ de referencia
+  N3-01: {config: E2-N3-01-cadena-con-huecos-v1-calibracion, hueco_entre_bloques: 2, max_cuerdas_por_bloque: 15,
+          costo_vacio: 0.05, umbral_encontrado: 0.1}
+  N0-02: {config: E2-N0-02-cadena-ordenada-v1-calibracion, hueco_max: 20, max_cuerdas_por_bloque: 12, costo_vacio: 0.05}
+  N1-24: {config: E3-N1-24-bordes-grupo-v2-calibracion, estadistico: contraste, min_bordes: 2, min_interior: 2,
+          nulo: barajar_valores_vacios_fijos}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# RESPUESTA PRINCIPAL: una sola combinación (diseño §2bis.5: elegir entre muchas también es probar muchas veces)
+# ---------------------------------------------------------------------------------------------------------------------
+combinacion_principal:
+  id: CB-01
+  definicion: "cauchy[N3-01+N0-02+N1-24](w=1,1)"
+  metodo: cauchy                # N1-12: T = Σ wᵢ·tan((0,5 − pᵢ)π) / Σ wᵢ ; p = 0,5 − arctan(T)/π (Liu y Xie, 2020)
+  entradas: [N3-01, N0-02, N1-24]
+  pesos: [1, 1, 1]              # pesos iguales: los ajustados en el entrenamiento no ganaron más en validación
+  p_de_cada_entrada: "p conservador (b_mayor_igual + 1)/(B + 1) de la dirección «mejor» de cada detector, cada uno con su nulo"
+  desempate: "los empates de p (el piso 1/(B + 1)) se rompen por la media de los z presentes (1e-6 · z); nunca al azar"
+  acotar_p: "p en [1e-15, 1 − 1/(B + 1)] antes de la tangente"
+  vacios: "si N3-01 no es evaluable, el quipu no es evaluable (sale del ranking); un p vacío de N0-02 o N1-24 no aporta y su peso se reparte"
+  orden_del_ranking: "−log10 del p combinado, de mayor a menor (más el desempate)"
+  codigo: "quipu_lab/combinar.py (Combinacion('cauchy', ('N3-01', 'N0-02', 'N1-24'), (1.0, 1.0)); puntuar, p_combinado)"
+  correccion: >-
+    Benjamini–Hochberg sobre el p combinado de los m = 445 elegibles, con los p de Besag–Clifford de cada detector
+    (B hasta 20.000, h = 10). p global: maxT con las 2000 barajadas comunes, que exige guardar el p (o el T) de cada
+    detector por quipu y por barajada para combinar réplica por réplica (ver registro 3C, §6).
+  metricas_de_seleccion:        # salidas/3c/ (herramientas/combinar_3c.py y variantes_3c.py); plantados, nunca el corpus
+    validacion_R5_hom20: {ficha: 0.627, papel: 0.722}
+    validacion_dR5_vs_mejor_sola: {valor: 0.229, ic95_por_anfitrion: [0.123, 0.337], mejor_sola: "N0-02 ordenada por p"}
+    validacion_dAP_vs_mejor_sola: {valor: 0.221, ic95: [0.137, 0.306]}
+    validacion_FPR05: {ficha: 0.058, papel: 0.048}
+    validacion_KS_p_aleatorizado: {ficha: 0.040, papel: 0.043}
+    validacion_Dmas_p_conservador: {ficha: 0.012, papel: 0.008}   # exceso de p chicos; el KS del conservador (0,14/0,17) es exceso de p ≈ 1
+    sin_senal_de_bordes_dR5: {valor: 0.098, ic95: [0.057, 0.143]}
+    gen2_valores_no_redondos_R5_hom20: {ficha: 0.720, papel: 0.730}
+    siete_grupos_web_R5_hom20: {ficha: 0.785, papel: 0.780}
+    compuerta_detector_principal_R5_080: "no se cumple (mejor plantilla 0,72 en validación)"
+  huellas:
+    particion: "salidas/3c/particion.json, sha256 d027ac352e599aaeab97a35acaf3531782c4247976a829e15822bb1680b74024"
+    candidatas_congeladas: "salidas/3c/candidatas-pasada2-congeladas.json, sha256 b3e31b60c02ad85c69b1b6f758c1b7af7addd70704b167e2b5e1433bd2ad9576"
+
+combinaciones_secundarias:      # se reportan al lado; no reemplazan a la principal aunque salgan mejor en el corpus
+  - id: N1-12
+    definicion: "cauchy[N3-01+N0-02](w=1)"
+    para_que: "la misma respuesta sin el supuesto de los grupos (si los grupos del corpus no siguen el modelo, N1-24 no aporta)"
+    validacion_dR5_vs_mejor_sola: {valor: 0.171, ic95_por_anfitrion: [0.073, 0.278]}
+
+ideas_solas_que_se_reportan: "todas las ideas con estado aprobada en especificaciones/tablero-ideas.csv (las corre la etapa 4)"
+numero_de_pruebas_de_la_etapa_4: >-
+  la combinación principal es la ÚNICA prueba de la respuesta principal; la secundaria y las ideas solas se reportan con su
+  propia corrección y no cambian la respuesta. Las 10.689 combinaciones de la búsqueda no cuentan: usaron solo plantados.
+
+# Plan B (TC-04): qué se presenta si ningún quipu sobrevive a la corrección. Se fija ahora; si se eligiera después de
+# ver el resultado, dejaría de ser un plan B y pasaría a ser una prueba más.
+plan_b:
+  id: TC-04
+  estadistico: "suma de −log10 p (de la combinación principal) de los 5 primeros del ranking"
+  nulo: "la misma suma en las 2000 réplicas del corpus con las barajadas comunes (réplica b = barajada b de cada quipu)"
+  p: "(1 + número de réplicas con suma ≥ la real) / 2001"
+  lectura: "si p < 0,05: el corpus tiene más parecido con Huánuco que el azar, aunque ningún quipu solo sobreviva"
+
+controles_obligatorios:
+  redondez: >-
+    N4-09 (vecinos sobre rasgos simples) es control de redondez, no evidencia (O5): cada candidato se reporta con su puesto
+    en N4-09 y en la combinación principal; si solo sale alto en N4-09, se dice. En plantados no redondos (gen2) N4-09 cae
+    a R@5 0,12 / 0,10 y la principal se mantiene en 0,72 / 0,73.
+  color: "N1-23 (bordes de color) no entra a la respuesta: solo suma cuando el generador pone el color en los bordes"
+  lineas_base: "N0-21 (cualquier tramo que sume 2000) y la mejor idea sola (N0-02 por p) se reportan al lado"
+
+clases_de_candidato: "las del diseño §2 («La regla final para clasificar a cada candidato»); no se cambian aquí"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# TAREA M1 (28-nov-2026, en paralelo con la etapa 5): herramientas para ELEGIR el top 5 del Nivel 2. Se escribe DESPUÉS de
+# leer el ranking de la etapa 4 (registro 4.md y su top 32) y ANTES de calcular la especificidad nueva, la variante con
+# K-CAT y el orden que produce el criterio. No cambia CB-01, ni su ranking, ni la clasificación de la etapa 4: la decisión
+# final es de la etapa 6. Lo de aquí es una propuesta con su regla fijada de antemano.
+# ---------------------------------------------------------------------------------------------------------------------
+m1_seleccion_top5:
+  escrito_por: "tarea M1, modo paralelo y desatendido, 28-nov-2026"
+  especificidad_bien_medida:
+    por_que: "el intervalo bootstrap de etapa_4.especificidad es degenerado (su cota baja es el valor puntual; registro 4.md §1.6)"
+    z_de_huanuco: >-
+      el z con la ficha QU10001 sobre las MISMAS 200 barajadas que usaron los señuelos (las semillas son SHA-256(semilla,
+      clave, b): las b = 0..199 de las corridas fijas son las de -senuelos). Se recalcula con puntuar_barajadas y se
+      comprueba en las fichas de distribucion_nula que esas 200 barajadas coinciden con las 200 primeras guardadas. Al lado
+      se reporta la versión con el z de las corridas fijas (B = 2000), como sensibilidad; manda la de 200 (comparación pareada)
+    z_de_los_senuelos: "el de las corridas E4-*-senuelos-completa ya hechas (B = 200, dirección «mejor»); no se vuelven a correr"
+    reglas_del_z: >-
+      z acotado a ±8; nulo degenerado (desviación 0) con el real por encima = +8, con el real igual o por debajo = 0 (sin
+      exceso; regla de la O3 para los z vacíos de bordes); entrada no evaluable con esa plantilla (sin barajadas o sin
+      puntaje) = fuera. Combinación: media de los z de las entradas evaluables con esa plantilla (misma regla en Huánuco y
+      en cada señuelo)
+    percentil: >-
+      percentil = (1 + #{señuelos con z < z_H}) / (1 + n_s), con n_s = señuelos evaluables (50 casi siempre); los empates
+      cuentan en contra de Huánuco. Vale 1 si y solo si Huánuco supera a todos los señuelos. p_senuelos = 1 − percentil +
+      1/(1 + n_s) = (1 + #{z_s ≥ z_H}) / (1 + n_s) es el valor p de «la ficha no es especial entre 51 plantillas»
+      (mínimo 1/51 ≈ 0,020)
+    margen: "margen = z_H − max z_s (> 0 ⇔ supera a todos los señuelos)"
+    se_calcula_para: "la combinación CB-01 y cada entrada (N3-01, N0-02, N1-24), en las 447 fichas de la familia CB-01"
+    supera_a_los_senuelos: "percentil = 1 de la combinación (equivale a margen > 0)"
+  tabla_de_evidencia:
+    filas: "las 30 primeras de CB-01 con la ficha (puesto de la etapa 4) y todas las fichas de la familia con 6 de 6 bloques en N3-01"
+    columnas: >-
+      q_bh y p_maxt de CB-01; percentil, p_senuelos y margen (combinación y entradas); encontrados_N3-01; z de N1-24 (grupos
+      físicos = bordes de suma), N1-23 (bordes de suma = bordes de color) y N3-04 (bordes de bloques de color) de sus corridas
+      fijas (B = 2000, ficha, «mejor»); número de cuerdas; marca TD-06
+    donde: "salidas/m1/ (fuera de git: ningún código de quipu en git)"
+  variante_exploratoria_kcat:
+    declaracion: "posterior a la lectura de la etapa 4; exploratoria; no reemplaza a CB-01 ni entra a la clasificación"
+    que: >-
+      CB-01 + K-CAT ventanas (plugin kcat_sumas, modo ventanas, TV7.md: R@5 0,795 frente a 0,730 en plantados): Cauchy de
+      cuatro p con pesos iguales (N3-01, N0-02, N1-24, kcat), mismo acotado (combinar.P_MAX), mismo tratamiento de vacíos
+      (una entrada sin p no aporta; si falta N3-01 la ficha no compite), sobre la misma familia (447 fichas)
+    corridas: >-
+      configs/E4-M1-kcat-ventanas-corpus-bc.yaml (Besag–Clifford B ≤ 20.000, h = 10, ficha QU10001, dirección directa como en
+      TV7, semilla 20261128) y configs/E4-M1-kcat-ventanas-corpus-senuelos.yaml (50 señuelos, B = 200). Solo la ficha: la
+      respuesta principal es con la ficha. Sin maxT (haría falta otra corrida fija de B = 2000 y recalcular las réplicas: va a
+      pendientes si no cabe en el tope)
+    se_reporta: "q_bh de la variante (BH sobre su p de Besag–Clifford), cuántas fichas entran y salen del top 10 (TD-06
+                 aplicado igual) y la especificidad de la variante (percentil y margen de la media de los 4 z, mismas reglas)"
+  criterio_top5:
+    poblacion: "fichas de la familia CB-01 con la ficha que ocupan puesto según TD-06 (ocupa_puesto de la etapa 4)"
+    compuerta_de_senal: "q_bh de CB-01 con la ficha < 0,20 (el umbral «a revisar» del diseño §2); sin señal no entra"
+    componentes: >-
+      cuatro, cada uno en [0, 1] y con el mismo peso (1/4), sin ajustar nada al ranking:
+      S (señal) = 1 − (puesto por p_comb en la familia − 1) / (m − 1);
+      E (especificidad) = percentil de la combinación (arriba, z pareado de 200);
+      K (bloques) = encontrados_N3-01 / 6;
+      G (grupos o color) = fracción de la familia con g ≤ g_i, donde g = máximo de los z (reglas_del_z) de N1-24, N1-23 y
+      N3-04 con la ficha; una idea no evaluable cuenta 0
+    puntaje: "P = (S + E + K + G) / 4; se ordena de mayor a menor; desempate por p_comb de CB-01 (menor primero)"
+    top5: "los 5 primeros que pasan la compuerta; si pasan menos de 5, se completa con los siguientes por P entre las de
+           q < 0,50 y se marcan «sin señal suficiente»"
+    honestidad: >-
+      cada candidato lleva a la vista S, E, K y G, y si supera a los señuelos. Si ninguno del top 5 (ni ninguna ficha que
+      pase la compuerta) tiene E = 1, se escribe «ninguna ficha con señal supera a los señuelos». El color (N1-23, N3-04)
+      solo ordena entre las que ya tienen señal (controles_obligatorios.color sigue: no entra a la respuesta de CB-01)
+    sensibilidad: "el mismo orden con E calculado con el z de las corridas fijas (B = 2000) y con G solo de N1-24 (grupos)"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# ETAPA 6 (28-nov-2026): cómo se cierra el top 5 y cómo se clasifica. Se escribe DESPUÉS de leer los registros de las
+# etapas 4 y 5 y de la M1 (se declara) y ANTES de calcular la clase, la sensibilidad de G y las fichas.
+# ---------------------------------------------------------------------------------------------------------------------
+etapa_6:
+  escrito_por: "etapa 6, modo paralelo y desatendido, 28-nov-2026"
+  top5_final:
+    regla: "el top 5 del criterio preregistrado por la M1 (m1_seleccion_top5.criterio_top5), tal cual, sin cambiar pesos
+            ni componentes: salidas/m1/top5_criterio.csv"
+    por_que: >-
+      es la única regla de selección escrita antes de calcular el orden que produce; pide señal (compuerta q < 0,20) y
+      además parecido con la cadena del modelo (bloques), especificidad y bordes de grupo o color. El top 5 de CB-01 por p
+      deja dentro a fichas que no repiten ningún bloque, y con B = 5000 ni siquiera es estable dentro del top 10 (etapa 5:
+      Jaccard 0,43 contra la etapa 4).
+    se_reporta_al_lado: "el top 5 de CB-01 por p (etapa 4) y el grupo que más aguanta el multiverso (≥ 50 % en el top 5
+                         con B = 5000); ninguno reemplaza al final"
+  clase:
+    regla: "diseño §2, «La regla final», sin cambios"
+    como_se_mide:
+      senal: "fuerte: q_bh < 0,05 o p_maxt < 0,05 (CB-01, ficha, etapa 4); moderada: q_bh < 0,20"
+      frec_top5: "pct_top5_bootstrap de la etapa 5 (300 réplicas, B = 200, ranking de CB-01); se dice que es el top 5 de CB-01,
+                  no el del criterio, y que con B = 200 el piso de p pesa. Sensibilidad: pct_top5_multiverso con B = 5000"
+      gana_a_los_senuelos: "supera_senuelos de la M1 (percentil pareado entre 51 z = 1). Sensibilidad: espec_comb_ic_bajo > 1
+                            de la etapa 4 y las dos sensibilidades de la M1 (z de 2000 y max(z, 0))"
+      dos_versiones: "aguanta_papel_1549 = puesto con el papel de 1549 ≤ 5 (etapa 4, puesto_papel)"
+      lista_historica: "suma de los 10 puntos (0 a 2); si falta algún punto, la condición «≥ 14 de 20» no se cumple"
+    fuera_del_top5: "las fichas 6 a 10 del criterio (todas pasan la compuerta) llevan a_revisar con la nota «fuera del top 5
+                     final» en la tabla candidatos, para que la demo las muestre con su clase"
+  sensibilidad_posterior_a_m1:
+    - "G con max(z, 0) (un z negativo no pierde contra la falta de dato): se reporta cuántas fichas del top 5 cambian; no
+       reemplaza a la lista"
+  bootstrap_B2000:
+    decision: "no se corre"
+    por_que: >-
+      la clase solo puede subir de «a revisar» si la ficha gana a los señuelos, y ninguna ficha con señal lo hace con
+      ninguna de las tres medidas de la M1. Un bootstrap con B ≥ 2000 cambiaría la frecuencia en el top 5, no la clase:
+      no se paga por confirmar un resultado que no puede cambiar (MODO-PARALELO, «gastar con eficiencia»)
+  variante_kcat: "ya la hizo la M1 (top 10 igual, ninguna ficha supera a los señuelos): no se repite; se cita como comparación"
+  plan_b: "si ningún candidato es fuerte: TC-04 de la etapa 4 (suma de los 5 mayores estadísticos frente a 2000 réplicas
+           del corpus barajado) más el conteo de fichas con señal y la especificidad, con la frase «el corpus en conjunto se
+           parece al modelo más que el azar, aunque ningún quipu lo hace de forma exclusiva»"
+  lenguaje: "«quipu homólogo» o «compatible con el modelo», nunca «el quipu de 1549»; la ficha es «QU1001 (antes QU10001)»"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# ETAPA 4: lo que fija la etapa 4 ANTES de su primera corrida sobre el corpus real (28-nov-2026). Nada de esto se
+# decidió mirando resultados del corpus: solo con el código, los registros de las oleadas y los conteos de fichas.
+# ---------------------------------------------------------------------------------------------------------------------
+etapa_4:
+  congelado_por: "etapa 4 (corpus), modo paralelo y desatendido, 28-nov-2026, commit de la tarea 1"
+  configuraciones: "configs/E4-*.yaml, generadas por herramientas/configs_4.py; se corren con herramientas/correr_4.py en los tres tamaños"
+  semilla_comun: 20261128      # la misma en TODAS las corridas E4: la barajada b de un quipu es la misma permutación en
+                               # N3-01, N0-02 y N1-24 (los tres usan nucleo.barajar_nb con la misma semilla por quipu)
+  unidad_de_prueba: >-
+    la ficha (unidad_id). Hay 587 fichas, 448 elegibles de 445 códigos QU (tres códigos tienen dos fichas). La familia de
+    BH y del maxT son las 448 fichas elegibles en que N3-01 es evaluable (m ≥ 445, algo más conservador). En el top 10 las
+    fichas de un mismo código ocupan un solo puesto (TD-06).
+  corridas:
+    entradas_cb01: "N3-01, N0-02, N1-24 sobre el oficial: fijas B = 2000 (582 quipus, maxT), Besag–Clifford B ≤ 20.000 y
+                    h = 10 (elegibles, valor q), señuelos (50 plantillas, B = 200, especificidad) y ampliado (fijas B = 2000)"
+    ideas_solas: "N0-16, N1-23, N3-04, N3-08, N3-12, NV-11 (las aprobadas que son detectores): fijas B = 2000, con su
+                  propio nulo y sus parámetros de calibración; q_bh y p_maxt del motor, cada una con su propia familia"
+    controles: "N0-21 (línea base) y N4-09 (control de redondez): fijas B = 2000"
+    sensibilidad_del_nulo: "N3-01 y N0-02 con barajar_dentro_de_grupo (N1-30), barajar_orden_de_grupos y generador_contable
+                            (N4-06), fijas B = 1000; N1-24 queda con su nulo"
+    no_detectores: "N0-11, N1-01, N1-02, N1-27, TV-05, TV-08 (métricas y nulos) y TV-01 (duplicados) se usan dentro de las
+                    corridas o del análisis; NV-12 no aprobó y no corre sobre el corpus"
+  orden_por: "p_valor: −log10 del p combinado de mayor a menor; desempate 1e-6 · media de los z (contrato-demo, orden_por = p_valor)"
+  p_de_cada_entrada_en_bc: "el p_valor de Besag–Clifford de la dirección «mejor» (h/B' si se paró, (b + 1)/(B + 1) si no)"
+  p_global_de_la_combinacion: >-
+    maxT réplica por réplica sobre −log10 p_comb. Con las 2000 barajadas comunes, el análisis (herramientas/analizar_4.py)
+    vuelve a calcular los puntajes de cada barajada con puntuar_barajadas y las mismas semillas, y comprueba que media,
+    desviación y b_mayor_igual salen iguales a los de la tabla nulos (si no, se detiene). En la réplica b, el p de cada
+    detector para el barajado b es (1 + #{j ≠ b: s_j ≥ s_b} + 1[s_real ≥ s_b]) / (B + 1) (el real entra al nulo y b sale);
+    se combinan con la misma Cauchy, los mismos vacíos y el mismo acotado; M_b = máximo sobre las fichas de la familia de
+    −log10 p_comb,b; p_maxT(i) = (1 + #{b: M_b ≥ −log10 p_comb,i}) / (B + 1). El p_comb,i real del maxT es el de las
+    corridas fijas (B = 2000), no el de Besag–Clifford.
+  valor_q: "BH sobre el p combinado de Besag–Clifford de la familia (m fichas)"
+  plantillas: "la respuesta principal es CB-01 con la ficha QU10001; el papel de 1549 se reporta al lado con su propia BH y maxT"
+  bits_de_evidencia: "bits = −log2 p_comb (Besag–Clifford); umbral log2(m / 0,05) (13,1 con m = 445). Es la lectura del p como
+                      longitud de código (un p chico ahorra −log2 p bits frente al nulo); no es un MDL aparte"
+  especificidad: >-
+    por detector, z(ficha) / máximo z sobre los 50 señuelos (B = 200); para la combinación, la media de los z presentes de
+    las tres entradas con la ficha dividida por el máximo de esa media sobre los señuelos. «Gana a los señuelos» = la
+    cota baja de un intervalo bootstrap al 95 % (1000 remuestreos de los 50 señuelos con reposición) es > 1. Va a la tabla
+    metricas con subconjunto = 'unidad=<unidad_id>'.
+  nulo_empirico_efron: >-
+    z_comb = Φ⁻¹(1 − p_comb) de la familia; nulo N(δ, σ) por ajuste central (mediana y rango intercuartílico / 1,349);
+    densidad f por núcleo gaussiano (ancho de Silverman); π0 = 1 (conservador); fdr local = min(1, f0/f). «Se parece más
+    que un quipu contable típico» si fdr local < 0,2.
+  razon_de_verosimilitud: >-
+    x = −log10 p_comb de CB-01 en los ensayos fijos de la O1 (tablas nulos de E2-N3-01, E2-N0-02 y E3-N1-24 de calibración,
+    completa, B = 1000): f_plant = homólogos ficha con ruido 20 %, f_nulo = controles barajados; núcleo gaussiano; LR = f_plant(x)
+    / f_nulo(x), con x del corpus recortado a log10(1001) (el piso de la calibración). Si x está fuera del rango de los
+    plantados se reporta «> máximo medible». Escala verbal del diseño: 10–100 moderada, 100–1000 moderadamente fuerte, > 1000 fuerte.
+  clasificacion_preliminar: >-
+    la etapa 4 no tiene el bootstrap del top 5 ni la lista histórica (etapas 5 y 6), así que clasifica en «preliminar»:
+    fuerte_preliminar = (q < 0,05 o p_maxT < 0,05, con la ficha) y gana a los señuelos y q < 0,20 con el papel;
+    moderada_preliminar = q < 0,20 y gana a los señuelos; a_revisar = en el top 10 sin lo anterior. La clase definitiva
+    usa la regla del diseño §2 cuando estén el bootstrap (etapa 5) y la lista histórica.
+  gemelos_TD06: >-
+    en el top 10 ocupan un solo puesto (queda el de menor p): las fichas del mismo código QU; los pares de duplicado,
+    fragmento o invertido marcados en el corpus (marca_duplicado, marca_fragmento, marca_invertido) y los pares reales de
+    quipu_lab.gemelos; los pares de Urton y Chu (UR255–UR256, UR259–UR260, UR264–UR265, UR267A–UR267B; parecidos UR255–UR267A,
+    UR256–UR267B, UR266–UR275, UR273B con UR266/UR275). IndiceDuplicados solo ordena: si el mejor candidato a gemelo de un
+    finalista tiene puntaje ≥ 0,1 y ≥ 8 huellas compartidas, se mira a mano y se anota. Las dos lecturas de un quipu ya son
+    una sola fila (dirección «mejor»).
+  controles_del_top10:
+    tamano_N1-33: "Spearman entre −log10 p_comb y el número de cuerdas (y la fracción con valor) en la familia; si |ρ| > 0,3
+                   o 7 o más del top 10 están en el cuartil más grande, se dice y se reporta al lado el ranking por el residuo
+                   de −log10 p_comb sobre log(n cuerdas) (no reemplaza a la respuesta)"
+    catalogador: "si 6 o más del top 10 son de la misma fuente (columna fuente), se dice"
+    redondez: "puesto en N4-09 al lado; se mide en el corpus si el top 10 es más redondo (fracción de valores múltiplos de 10) que el resto"
+    sumas_fuertes: "se marcan los quipus con estructura de sumas muy fuerte según Medrano y Khosla (KH0468, KH0082, KH0240, KH0081,
+                    KH0349, KH0428, KH0156, KH0258, KH0128, KH0192): si salen en el top, se dice"
+    calibracion_del_monton: "KS del p aleatorizado de cada entrada en las fichas de la familia fuera de las 20 primeras, contra la
+                             uniforme en [p del 20.º, 1]; D ≤ 0,06 esperado"
+  sensibilidad_del_nulo_lectura: >-
+    con cada nulo de sensibilidad se recombina CB-01 (N3-01 y N0-02 con ese nulo, N1-24 con el suyo; solo BH, porque las
+    barajadas ya no son comunes) y se dice qué candidatos del top 10 siguen con q < 0,20. Quipus con 1 grupo: el nulo de
+    orden de grupos cae a N1-01 (nulos.py); con 2 grupos ese nulo casi no tiene permutaciones: se marcan «no informativo».
+  cuerdas_no_colgantes: >-
+    la respuesta principal usa el corpus oficial tal como lo deja datos.py (una fila por cuerda colgante del reto, sin las
+    no colgantes de clasificacion_okr). La forma alternativa (con oficial_medium) va al multiverso de la etapa 5.
+  redondez_filtro_previo: "ninguno: N0-13 y NV-03 no aprobaron, así que ningún filtro de redondez quita quipus"
+  espaciado_de_grupos: >-
+    los bordes de grupo (borde_grupo, de grupo_uid) coinciden 1 a 1 con okr_group_id de la edición Small de Open Quipu
+    00f56d7 (27-nov) en las 37.526 cuerdas; las únicas diferencias son de cuerdas sin grupo. group_spacing_cm (nuevo) no lo
+    usa ningún detector aprobado. No se cambia nada.
+  categorias_locales: >-
+    las 6 categorías de Alejo Rojas (presentación del 28-nov; plantillas.GRUPOS_ALEJO) son tramos de un solo color. Esto
+    respalda N1-23 y N3-04, pero CB-01 queda como la eligió la 3C (cambiarla ahora sería elegir sin validar). N1-23 y N3-04 se
+    reportan solos, y la ficha de cada candidato muestra si sus tramos de color separan sumas como en el modelo.
+  ampliado: "las tres entradas y CB-01 sobre el corpus ampliado, con su propia BH; se reporta aparte y nunca reemplaza al oficial"
+  configuraciones_razonables_etapa_5:
+    - "tolerancia: intervalo (principal), exacta, relativa_5pct"
+    - "nulo: N1-01 (principal), barajar_dentro_de_grupo, barajar_orden_de_grupos, generador_contable"
+    - "plantilla: ficha_QU10001 (principal), papel_1549"
+    - "combinación: CB-01 (principal), N1-12"
+    - "N3-01: hueco_entre_bloques 1, 2 (principal), 3; max_cuerdas_por_bloque 12, 15 (principal), 20"
+    - "N0-02: hueco_max 10, 20 (principal), 30; costo_vacio 0,02, 0,05 (principal), 0,10"
+    - "cuerdas no colgantes: fuera (principal) o dentro (oficial_medium)"
+    - "categorías locales para NV-12 (auxiliar, no entra): Alejo o Murra"
+    - "semilla: 20261128 (principal) y otras 4, para el ruido de semilla"
+
+etapa_5:
+  escrito_por: "etapa 5 (robustez, nivel C), modo paralelo y desatendido; fijado ANTES de correr nada"
+  fecha: "2026-11-28"
+  codigo: "quipu_lab/robustez.py (piezas y lista de configuraciones) y herramientas/robustez_5.py (corridas y análisis)"
+  candidatos: "los 10 de salidas/etapa4/oficial/completa/top10.csv y los controles con 6 de 6 bloques (columna encontrados_N3-01 de ranking_principal_td06.parquet)"
+  base: >-
+    Mismo cálculo de la etapa 4 con menos barajadas: las primeras B barajadas de cada entrada son las primeras B de la
+    corrida de la etapa 4 (misma semilla 20261128 y misma clave por ficha), p = (n_>= + 1)/(B + 1), Cauchy con los p acotados
+    en [1e-15, 1 - 1/1001], orden por -log10 p_comb + 1e-6 z_medio (z cortado en +-8). Familia: fichas elegibles del corpus de la configuración.
+  multiverso:
+    B: 1000
+    detalle: >-
+      Un factor a la vez desde la principal (lista abajo) más el factorial mínimo de la N6-09 (2 plantillas x 3 tolerancias x 2 nulos:
+      N1-01 y barajar_dentro_de_grupo). Las repetidas del factorial se marcan y se cuentan una sola vez.
+    configuraciones: ["P0-principal", "plantilla-papel_1549", "tolerancia-exacta", "tolerancia-relativa_5pct", "nulo-dentro_de_grupo", "nulo-orden_de_grupos", "nulo-generador_contable", "combinacion-N1-12", "N3-01-hueco_entre_bloques-1", "N3-01-hueco_entre_bloques-3", "N3-01-max_cuerdas_por_bloque-12", "N3-01-max_cuerdas_por_bloque-20", "N0-02-hueco_max-10", "N0-02-hueco_max-30", "N0-02-costo_vacio-0.02", "N0-02-costo_vacio-0.1", "cuerdas-no-colgantes-dentro", "pesos-2-0.5", "pesos-2-1.5", "pesos-1.5-1", "pesos-1.2-1.2", "pesos-0.8-0.8", "nucleo-N0-02", "orden-por-z", "semilla-20261201", "semilla-20261202", "semilla-20261203", "semilla-20261204", "sin-nudos-cero", "sin-nudos-rango", "lectura-ampliado", "lectura-dariodemh", "fact-ficha_QU10001-intervalo-N1-01", "fact-ficha_QU10001-intervalo-dentro_de_grupo", "fact-ficha_QU10001-exacta-N1-01", "fact-ficha_QU10001-exacta-dentro_de_grupo", "fact-ficha_QU10001-relativa_5pct-N1-01", "fact-ficha_QU10001-relativa_5pct-dentro_de_grupo", "fact-papel_1549-intervalo-N1-01", "fact-papel_1549-intervalo-dentro_de_grupo", "fact-papel_1549-exacta-N1-01", "fact-papel_1549-exacta-dentro_de_grupo", "fact-papel_1549-relativa_5pct-N1-01", "fact-papel_1549-relativa_5pct-dentro_de_grupo"]
+    semillas_extra: [20261201, 20261202, 20261203, 20261204]
+    sin_nudos: >-
+      NV-07: «vacio» = principal (valor vacío con rango [0, U], como el resto de los vacíos), «cero» = valor 0 exacto (nunca principal),
+      «rango» = vacío con rango [0, mediana de los valores del quipu]. Se fijó antes de correr.
+    modelos_de_grupos: >-
+      No se varían los grupos de la plantilla (2 de la lámina o 7 de la web): ninguna de las tres entradas de CB-01 los usa (N1-24 usa
+      los grupos físicos del quipu real). La variante con las categorías de Alejo o de Murra es de NV-12 (auxiliar) y no entra.
+    lecturas: "ampliado y dariodemh; okr100 es idéntica al oficial y no cuenta; okr100_retirados se reporta aparte si alcanza el tiempo"
+    metricas: >-
+      frecuencia en el top 5 y porcentaje de configuraciones con el candidato en el top 5 (curva de especificación, sobre las
+      configuraciones sin repetir; las que cambian la lectura se reportan aparte), Jaccard y RBO (p = 0,9) del top 5 de cada
+      configuración contra la principal y entre pares
+    orden_principal: "por p (puntaje de orden de la etapa 4); el orden por z es una configuración más"
+  bootstrap:
+    ruido: "5 por ciento de las cuerdas con valor +-1 nudo (al azar, sin bajar de 1) y 5 por ciento a vacío, sobre todo el corpus; semilla nueva del nulo en cada réplica; no se remuestrean cuerdas"
+    B_nulo: 200
+    replicas: "300 primero (recorte del prompt); si sobra tiempo, se amplía hasta 1000 sin cambiar nada más"
+    plantilla: "ficha_QU10001"
+    intervalo_de_rango: "percentiles 2,5 y 97,5 del puesto sobre las réplicas; el bootstrap m-de-n no se usa porque el orden por p con desempate por z medio no tiene empates exactos"
+    semilla_de_replicas: "semilla de la réplica r = 20261128 + 100000 (r + 1); el ruido de la ficha sale de rutas.semilla_para(semilla, 'ruido', clave, r)"
+  dejar_uno_fuera:
+    cuerda: "quitar una cuerda a la vez de cada candidato (ficha_QU10001, B = 200, semilla principal) y ubicar el puntaje entre los de las demás fichas sin cambios de la principal con B = 200"
+    rasgo: "quitar una entrada de CB-01 a la vez (N3-01, N0-02 o N1-24), con los resultados de la principal"
+  diferencia_5_6: "bootstrap pareado: en cada réplica, puntaje de orden del puesto 5 menos el del 6; intervalo por percentiles"
+  veredicto_de_robustez: >-
+    Fijado antes de leer los resultados del multiverso. «Sólido»: en el top 5 en al menos el 80 por ciento de las configuraciones
+    sin repetir del multiverso (sin contar las que cambian la lectura) y en al menos el 80 por ciento de las réplicas del bootstrap, y
+    sin salir del top 10 al quitar cualquier cuerda sola. «Intermedio»: al menos el 50 por ciento en las dos medidas. «Frágil»: el resto.
+    La referencia de «quitar una cuerda» y del bootstrap es la principal sin ruido con el mismo B (200), para que el piso de p sea el mismo.
+  reglas: >-
+    Ninguna configuración se agrega ni se quita después de ver resultados. Una configuración que falle se reporta como fallida.
+    La etapa 5 no cambia los candidatos ni la clase: mide si se sostienen.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# TX-02 (28-nov-2026, sábado en la tarde): la prueba del GÉNERO con listas coloniales reales. Se escribe DESPUÉS de conocer
+# el top 5 final (etapa 6: puestos 9, 2, 7, 8 y 10 de CB-01 en la etapa 4) y ANTES de calcular cualquier z con estas
+# plantillas (se declara). Es evidencia adicional y posterior: no cambia CB-01, el ranking, el top 5 ni la clase.
+# Antes de escribir esto solo se miraron las recitaciones (d1_entradas) para ver qué plantilla sale de cada una; ningún quipu.
+# ---------------------------------------------------------------------------------------------------------------------
+tx02_genero:
+  escrito_por: "tarea TX-02, sesión aparte en master, 28-nov-2026"
+  pregunta: >-
+    los 5 candidatos finales, ¿se parecen más al modelo (la ficha QU10001 y el texto de 1549, m_04) que a otras listas
+    coloniales reales? «Parecerse» = el mismo detector, sobre las mismas barajadas, da un z más alto con el modelo que con la
+    lista rival
+  plantillas:
+    modelo:
+      - "ficha_QU10001 (manda): 800 · 700 · 800 · 580 y los dos 500 aparte, la de todo el ranking"
+      - "papel_1549: la versión a mano del texto de 1549 (800 · 700 · 620 · 600 · 500 · 500); se reporta al lado"
+      - "receta(m_04): el texto de 1549 pasado por la MISMA receta que las rivales (control de «misma receta»)"
+    rivales_mismo_tipo: "Pnum según la columna «Type» de Medrano 2021 en el TextosBook: m_23 (Chucuito, antes de la conquista),
+                         m_05 (los mismos Chupachos al encomendero, 1549), m_59 (Canta, 1549), m_14 (Sacaca, 1551) y m_11"
+    rival_otro_tipo: "m_55 (Summ, León de Huánuco)"
+    contraste_fino: "m_04 frente a m_05: mismos señores y mismo año; servicios al Inca frente a tributo al encomendero"
+    receta: >-
+      x_1..x_n = las cantidades válidas que no son totales, en el orden del texto (plantillas.rival(doc).secuencia_valores()).
+      Las dos últimas (x_{n−1}, x_n) son los dos bloques «aparte», como las cuerdas 25 y 26 de la ficha (x_{n−1} va con el
+      Estado y x_n con la comunidad). Las demás se cortan en 4 tramos seguidos de suma parecida: cada corte va donde la suma
+      acumulada queda más cerca de 1/4, 2/4 y 3/4 del total (empate: el corte más temprano; cada tramo con al menos una
+      entrada). Los 4 objetivos son las sumas de los tramos. La plantilla tiene la misma forma que los señuelos (bloques
+      estatal-1, estatal-2, estatal-aparte, local-1, local-2, local-aparte y cadenas estado/comunidad), así que N3-01, N0-02
+      y N1-24 la leen sin cambiar el motor. Aplicada a m_04 da 800 · 850 · 820 · 798 · 500 · 500, cerca de la ficha: eso
+      valida la receta. Lo que el detector ve de una lista es la escala de sus sumas y sus dos últimas entradas, no su
+      contenido; el «género» que se mide es ese
+    objetivos_que_salen: >-
+      (se calcularon antes de escribir esto, solo con los textos) m_04: 800, 850, 820, 798 | 500, 500. m_23: 4685, 4565, 3939,
+      5108 | 120, 200. m_05: 180, 262, 215, 218 | 8, 29. m_59: 1074, 1300, 1287, 980 | 100, 50. m_14: 21200, 3626, 19514,
+      18129 | 5, 6. m_11: 386186, 559356, 467011, 479130 | 17, 10. m_55: 145, 145, 150, 148 | 4, 2
+    plantilla_no_usable: >-
+      si rival(doc) falla o da menos de 6 cantidades válidas (hacen falta 4 tramos y 2 aparte), la lista queda fuera y se dice
+      por qué. Con esta receta las 7 dan plantilla
+    fuera_de_escala: >-
+      diagnóstico, no exclusión: una rival es «fuera de escala» si su mayor objetivo de tramo no cabe en la mayor suma de 15
+      cuerdas seguidas (el largo máximo de bloque de N3-01) del quipu real en más de la mitad de las 447 fichas. Se mide solo
+      con los valores reales, sin barajadas ni z. La lectura principal va con las 6 rivales; al lado, sin las fuera de escala
+    sensibilidad_otra_receta: >-
+      declarada aquí, antes de calcular: los 4 tramos con el MISMO número de entradas (cortes en round(k·n'/4)), lo demás igual.
+      Aplicada a m_04 da 1510 · 920 · 490 · 348 · 500 · 500 (lejos de la ficha), así que es una receta peor; sirve para ver si
+      la lectura depende de la receta
+  fichas:
+    candidatos: "el top 5 final (puestos 9, 2, 7, 8 y 10 de CB-01, etapa 4), nombrados «candidato 1 a 5» en el registro"
+    resto_del_top10: "los otros 5 que pasan la compuerta q < 0,20 (puestos 1, 3, 4, 5 y 6)"
+    familia: "las 447 fichas de la familia CB-01 con la ficha (ranking_principal_td06), para la tasa base"
+  medida:
+    detector: >-
+      CB-01 como en la M1: z de N3-01, N0-02 y N1-24 con las MISMAS 200 barajadas de las corridas -senuelos (semillas
+      SHA-256(20261128, clave, b), b = 0..199, independientes de la plantilla: la comparación es pareada), dirección «mejor»,
+      parámetros y nulo de las configuraciones E4-*-corpus-fijas; z de la combinación = media de los z evaluables. Reglas del
+      z de m1_seleccion_top5.especificidad_bien_medida.reglas_del_z (±8; nulo degenerado con el real encima = +8, igual o
+      debajo = 0; no evaluable = fuera). Al lado, N3-01 sola (la cadena con huecos)
+    comprobaciones: >-
+      (a) el z con la ficha recalculado aquí = el z pareado guardado por la M1 (familia_m1.parquet), en las 447 y en las tres
+      entradas; (b) una plantilla armada por el camino nuevo con los objetivos del senuelo_0 da la misma media, desviación y
+      b_mayor_igual que la tabla nulos de las corridas -senuelos. Si algo no coincide, no se reporta nada
+    por_ficha_y_plantilla: "z de cada entrada y de CB-01"
+    percentil_del_modelo: >-
+      entre el modelo y las 6 rivales: (1 + #{rivales con z < z_modelo}) / 7; los empates cuentan en contra del modelo. Vale 1
+      si y solo si el modelo le gana a las 6. margen = z_modelo − max z_rival
+    diferencia: >-
+      d_r = z_modelo − z_rival_r, con intervalo bootstrap del 95 % (percentiles) remuestreando las 200 barajadas con
+      reemplazo, las mismas para las dos plantillas (pareado); 1000 réplicas, semilla 20261128; en el top 10. Mide la
+      incertidumbre por usar 200 barajadas, no la del quipu
+    no_se_calcula: >-
+      la razón de verosimilitud entre géneros de la ficha TX-02 (no hay calibración de la LR para estas plantillas) ni la
+      razón z(T0)/max z(rivales) (no tiene sentido con z ≤ 0); se usa el margen, como la M1
+  tasa_base:
+    por_rival: "π_r = fracción de las 447 con d_r > 0 (prefieren el modelo a esa rival)"
+    todas: "π_todas = fracción de las 447 con percentil 1 (prefieren el modelo a las 6)"
+    condicionada: >-
+      los candidatos se eligieron por parecerse a la ficha, así que su z con la ficha es alto por construcción. Para cada
+      candidato se reporta también la tasa entre las fichas con z_modelo ≥ el suyo (las que se parecen a la ficha por lo
+      menos igual que él): si esa tasa también es alta, preferir el modelo no es propio del candidato
+  regla_de_lectura:
+    candidato: >-
+      «prefiere el modelo a r» si d_r > 0; «con firmeza» si además la cota baja del intervalo bootstrap es > 0. El candidato
+      «se parece más al modelo que a las listas rivales» si el percentil es 1 con la ficha (le gana a las 6). Es «robusto a la
+      receta» si además el percentil es 1 con receta(m_04) frente a las 6 rivales con la misma receta. «Destaca» frente a la
+      tasa base solo si, además, su margen queda en el 10 % más alto de la familia (fracción de las 447 con margen menor
+      ≥ 0,90)
+    grupo: >-
+      k = cuántos de los 5 candidatos tienen percentil 1; se compara con 5·π_todas con la cola binomial P(Bin(5, π_todas) ≥ k).
+      Igual para cada rival (k_r frente a π_r), y en especial para m_05. «Como grupo se parecen más al modelo que una ficha
+      cualquiera» solo si esa cola es < 0,05 con la ficha y con receta(m_04)
+    honestidad: >-
+      si los candidatos no prefieren el modelo más que la tasa base, se escribe «los candidatos no se parecen al modelo más
+      que a las listas coloniales rivales, más allá de lo que hace una ficha cualquiera del corpus». No se cambia la receta,
+      las rivales ni la regla después de ver los z. Toda sensibilidad agregada después se marca como posterior
+  B: "200, como las corridas -senuelos; se sube solo si sobra tiempo, y se declara"
+  donde: "salidas/tx02/ (fuera de git: lleva códigos de quipu); registro etapas/registros/TX02.md sin códigos"
+
+cambios:
+  - fecha: "2026-11-28"
+    quien: "etapa 4, antes de la primera corrida real"
+    que: "se agrega la sección etapa_4 (corridas, p global réplica por réplica, bits, especificidad, Efron, LR,
+          clasificación preliminar, TD-06, controles, sensibilidad, configuraciones razonables para la etapa 5)"
+    por_que: "el prompt de la etapa 4 y las revisiones de las oleadas piden fijar estas reglas antes de mirar el ranking;
+              no se cambió nada de lo que escribió la 3C"
+  - fecha: "2026-11-28"
+    quien: "etapa 4, después de la revisión independiente (Opus) del cálculo de q y del p global y ANTES de calcular la
+            combinación sobre el corpus completo (solo se había corrido una prueba técnica de 10 quipus en la mínima)"
+    que:
+      - "p global de la combinación: el estadístico del maxT es el mismo del ranking, −log10 p_comb + 1e-6 · z̄ (z̄ = media
+         de los z presentes, acotados a ±8), en el real y en cada réplica. En la réplica b, z_b = (s_b − media nula) / desv
+         nula de la corrida fija. Se reporta además el piso que tendría sin el desempate"
+      - "acotado del p de cada entrada: 1 − 1/1001 fijo (combinar.P_MAX, el que validó la 3C) en todas las rutas
+         (Besag–Clifford, fijas y réplicas), en vez de 1 − 1/(B + 1)"
+      - "BH solo sobre los p presentes (un vacío no se propaga)"
+      - "especificidad: el z con la ficha sale de las corridas fijas (B = 2000), no de Besag–Clifford"
+      - "plan B (TC-04): la suma real es la de los 5 mayores estadísticos de las corridas fijas (el mismo estadístico de las
+         réplicas, sin colapsar gemelos), no la de los 5 primeros del ranking de Besag–Clifford"
+      - "ideas solas: si la desviación nula es 0 (z infinito), el p_maxT del motor no está ajustado: se deja vacío y se
+         marca «nulo degenerado»"
+    por_que: >-
+      la revisión encontró, con simulaciones sin señal y sin ver el ranking: (1) una combinación de Cauchy no da un p menor
+      que su menor entrada, así que −log10 p_comb no pasa de log10(B + 1) y muchas réplicas llegan a ese techo; el p_maxT
+      tenía un piso (0,02 a 0,15 según la correlación entre entradas) y la vía «p_maxT < 0,05» de la clase fuerte podía
+      quedar muerta por construcción; (2) con 1 − 1/20.001, una entrada auxiliar con p = 1 de Besag–Clifford (10
+      excedencias seguidas, frecuente con empates) anulaba al núcleo (p_comb 0,5 en vez de 1e-4); (3) a (6) son detalles.
+      Las simulaciones de la revisión: maxT de CB-01 válido (0,043 con puntajes continuos), TC-04 0,048, BH 0,012.
+      Nota para el reporte: la clase fuerte acepta «q < 0,05 o p_maxT < 0,05» (une dos procedimientos), así que su error
+      bajo el nulo completo puede pasar algo de 0,05; se dice al reportar.
+  - fecha: "2026-11-28"
+    quien: "etapa 4, DESPUÉS de la primera lectura del ranking (se declara)"
+    que: "sensibilidad del nulo: se agregan corridas de Besag–Clifford (B ≤ 20.000, h = 10) de N3-01 y N0-02 con los tres
+          nulos de sensibilidad (configs E4-*-sens-*-bc); la lectura «qué candidatos siguen con q < 0,20» usa esas corridas"
+    por_que: >-
+      con las corridas fijas de B = 1000 el p mínimo es 1/1001 y el q mínimo ≈ 447/1001 = 0,45: la regla preregistrada no se
+      podía cumplir nunca, con cualquier resultado. Solo se sube B; la regla, la combinación y la familia no cambian. Las
+      corridas fijas de B = 1000 se reportan igual (puesto de cada candidato con cada nulo).
+  - fecha: "2026-11-28"
+    quien: "etapa 5, antes de la primera corrida"
+    que: "se agrega la sección etapa_5 (multiverso con B = 1000, bootstrap con ruido, dejar uno fuera, diferencia 5.º contra 6.º)"
+    por_que: "el prompt de la etapa 5 y los apartados de revisión de las etapas 3C y 4 piden fijar la lista de configuraciones antes de correr; no se cambió nada de lo anterior"
+  - fecha: "2026-11-28"
+    quien: "etapa 5, después de la revisión independiente (Opus, sin ver resultados) y ANTES de leer los resultados del análisis"
+    que:
+      - "nucleo-N0-02 y cuerdas-no-colgantes-dentro se cuentan como repetidas de la principal (dan el mismo ranking por construcción: con pesos iguales el núcleo no cambia la combinación, y oficial_medium trae las mismas cuerdas); el análisis comprueba que los puntajes son iguales. Quedan 37 configuraciones distintas"
+      - "los top 5 y top 10 aplican TD-06 (un gemelo, duplicado o fragmento no ocupa un segundo puesto), como la etapa 4"
+      - "quitar una cuerda solo cuenta como salida si el candidato estaba dentro sin quitar nada (misma referencia B = 200); si queda sin puntaje, cuenta como salida"
+      - "los porcentajes de la curva usan el mismo total (configuraciones de la curva); el acuerdo medio con la principal excluye a la principal"
+    por_que: "hallazgos 1, 2, 3, 4, 5 y 7 de la revisión independiente"
+  - fecha: "2026-11-28"
+    quien: "etapa 5, DESPUÉS de leer los resultados del multiverso con B = 1000 y del bootstrap (cambio posterior a la lectura, solo suma una corrida)"
+    que: "se agrega una corrida complementaria del multiverso con B = 5000 (mismas 44 configuraciones, mismo código, misma semilla), reportada al lado de la de B = 1000, sin reemplazarla ni cambiar los umbrales"
+    por_que: "con B = 1000 el p mínimo es 1/1001 y varios candidatos de la etapa 4 (que usó hasta 20.000 barajadas) tienen un p menor que eso: a B = 1000 no se distinguen del piso y su puesto cae. Hay que separar «inestable» de «resolución insuficiente»"
+  - fecha: "2026-11-28"
+    quien: "tarea M1, DESPUÉS de leer el ranking de la etapa 4 y ANTES de calcular lo nuevo (se declara)"
+    que: "se agrega la sección m1_seleccion_top5: especificidad por percentil entre 51 z (z pareado de 200 barajadas),
+          tabla de evidencia, variante exploratoria CB-01 + K-CAT ventanas (configs E4-M1-*) y un criterio para elegir el
+          top 5 (compuerta q < 0,20 y cuatro componentes con el mismo peso)"
+    por_que: >-
+      la especificidad preregistrada (intervalo bootstrap) es degenerada y ningún quipu del top 10 la pasa; la sesión del
+      28-nov (registro seleccion-top5-20261128.md) pide un criterio que combine señal, especificidad, bloques y grupos o
+      color. No se cambia CB-01, su ranking ni la clasificación de la etapa 4; la decisión final es de la etapa 6.
+  - fecha: "2026-11-28"
+    quien: "etapa 6, DESPUÉS de leer los registros de las etapas 4 y 5 y de la M1 y ANTES de calcular la clase y las fichas (se declara)"
+    que: "se agrega la sección etapa_6: el top 5 final es el del criterio de la M1 sin cambios; cómo se mide cada condición
+          de la regla de clases; G con max(z, 0) solo como sensibilidad; no se corre el bootstrap con B ≥ 2000"
+    por_que: "el prompt de la etapa 6 pide cerrar el top 5 con la regla del diseño y decidir el bootstrap de B ≥ 2000; la M1
+              dejó un criterio preregistrado y dos arreglos posibles (G y el solape de S con K) que se reportan sin cambiar la lista"
+  - fecha: "2026-11-28"
+    quien: "tarea TX-02, DESPUÉS de conocer el top 5 final (etapa 6) y ANTES de calcular cualquier z con plantillas coloniales (se declara)"
+    que: "se agrega la sección tx02_genero: 6 listas coloniales rivales (m_23, m_05, m_59, m_14, m_11 Pnum; m_55 Summ) pasadas a
+          cadena con una receta fija (4 tramos de suma parecida y las dos últimas entradas aparte), el z de CB-01 pareado sobre las
+          mismas 200 barajadas, el percentil del modelo entre 7 plantillas, la diferencia con bootstrap, la tasa base en las 447
+          fichas y la regla de lectura; otra receta (tramos con el mismo número de entradas) como sensibilidad"
+    por_que: >-
+      el jurado simulado señaló TX-02 como la prueba que más convencería para el Nivel 2 («¿qué cinco quipus representan mejor
+      el género del modelo?») y el README, el «Uso del corpus» y el pitch dicen «comparación pendiente (TX-02)». Es evidencia
+      posterior: no cambia CB-01, el ranking, el top 5 ni la clase.
+  - fecha: "2026-11-28"
+    quien: "tarea TX-02, DESPUÉS de la primera corrida y de la revisión independiente (Opus, sin ver resultados); se declara"
+    que:
+      - "control positivo: la copia exacta de cada lista (una cuerda por cantidad) se puntúa con su propia plantilla y con la
+         ficha (N3-01 y N0-02, 200 barajadas de la copia). Una rival es «reconocible» si la media de los dos z es mayor con su
+         plantilla que con la ficha. Lectura secundaria: solo con las rivales reconocibles"
+      - "barajadas nuevas: todo se repite con b = 2000..2199 (otras 200 barajadas, pareadas igual), porque el criterio del top 5
+         usó las b = 0..199 (componente E) y ese azar vuelve a contar a favor de la ficha"
+      - "prueba de grupo con la selección en cuenta: cola Poisson-binomial con p_i = fracción que le gana a todas las rivales
+         entre las 20 fichas más cercanas al candidato i en z del modelo, sin el top 10"
+      - "el diagnóstico «fuera de escala» se reporta también para la ficha y el papel de 1549; se cuentan los empates exactos"
+    por_que: >-
+      hallazgos 1 a 5 de la revisión: (1) en varias rivales un tramo junta más cantidades que el bloque más largo que lee el
+      detector, y hasta su copia exacta prefiere la ficha, así que «preferir el modelo» a esas rivales sale en parte por
+      construcción; (2) doble uso de las 200 barajadas; (3) la cola binomial supone fichas al azar y los candidatos se eligieron
+      por parecerse a la ficha; (4) con la regla preregistrada la propia ficha queda «fuera de escala». La lectura principal
+      preregistrada no cambia: se reporta igual y estas van al lado, marcadas como posteriores.
+  - fecha: "2026-11-28"
+    quien: "sesión de la revisión estadística independiente (Fable), POSTERIOR A LA LECTURA de todos los resultados y del top 5 final (se declara)"
+    que:
+      - "(a) R@5 contra el corpus real: los plantados de validación (homólogos, 83 anfitriones, 0/10/20/30 % de daño, las dos
+         plantillas) se ubican en el ranking de los quipus reales de la etapa 5 (P0-principal y plantilla-papel_1549, B = 1000),
+         sin contar a su anfitrión, con las dos reglas de nulos; al lado, contra el fondo barajado (F-*). Con 20 % de daño y la
+         regla aplicada al corpus: 0,39 (ficha) y 0,54 (texto de 1549) contra reales; 0,71 y 0,72 contra barajados. Las cifras
+         publicadas de la validación (0,627 y 0,722) son contra barajados y con la regla de la validación"
+      - "(b) regla de nulos constantes: la validación (combinar_3c.py, línea 103) deja sin dato una prueba con nulo constante; la
+         etapa 4 (analizar_4.py, líneas 88 y 110–116) la cuenta con p = 1, acotado a 1 − 1/1001. Con la regla de la validación
+         (z vacío en la corrida de 2000 = sin dato; si es la cadena larga, el quipu sale): 359 quipus en BH, 11 con q < 0,05, 19
+         con q < 0,20, p global < 0,05 en otros 3, top 5 del criterio 16, 9, 2, 7 y 14 (se mantienen los candidatos 1, 2 y 3).
+         Se reporta como sensibilidad; la regla del corpus, fijada antes, sigue siendo la principal"
+      - "(c) especificidad por lista: tabla de 447 quipus × 51 listas con el z medio pareado de 200 barajadas; victorias por lista,
+         percentil medio, suma de los 5 mayores, quipus con z ≥ 3 y media, con p = (1 + listas falsas ≥ modelo) / 51; descomposición
+         de la variación en quipu (72 %), lista (0,05 %) y resto. Reemplaza la referencia «1 contra 8,8 esperadas», que no es válida
+         (las 51 listas son las mismas en todos los quipus)"
+      - "(d) firmeza del top 5 con el criterio: 20 000 pesos Dirichlet(1, 1, 1, 1) sobre S, E, K y G (semilla 20261128), dominancia
+         en (S, E, K, G) y en (E, K, G), y rango de S entre los 10 del filtro"
+      - "(e) conteo sobre todo el corpus: quipus con p combinado ≤ 0,01 (y ≤ 0,05 y ≤ 0,005) y Higher Criticism, calibrados con las
+         2000 réplicas comunes de la etapa 4 (recalculadas con analizar_4.matrices y comprobadas contra los máximos y las sumas de 5
+         guardados); tasa de falsas alarmas del p combinado en esas réplicas (0,022 con α = 0,05). Va al lado de TC-04, no en su lugar"
+      - "(f) el puesto 16 por valor p (q = 0,285, el puntaje del criterio más alto del corpus) como mención fuera de la lista"
+      - "comprobación pedida por Alejo Rojas (charla del 28-nov): en la cadena que encontró N3-01 para los 5 candidatos y el puesto 16,
+         si hay un cambio de grupo físico entre el tramo estatal (bloques 1–2) y el local (bloques 3–4) y en cuántos grupos cae el
+         tramo local (Quipu.frontera_grupo de las tablas limpias). Descriptiva: no da puntos"
+      - "todo en herramientas/revision_estadistica.py (salidas/revision-estadistica/) y tests/test_revision_estadistica.py"
+    por_que: >-
+      la revisión estadística independiente (salidas/revision-estadistica-fable/informe.md) encontró que lo validado no es lo
+      aplicado (regla de nulos constantes), que el R@5 publicado compite contra quipus barajados y no «en el fondo real», que la
+      referencia de 8,8 listas esperadas no vale y que el valor q es conservador, no optimista. Todo es posterior a la lectura y se
+      reporta salga como salga: no cambia CB-01, el umbral, la regla principal, el top 5 (puestos 9, 2, 7, 8 y 10) ni la clase.
+  - fecha: "2026-11-28"
+    quien: "sesión de arreglos del jurado simulado, DESPUÉS de conocer el top 5 final y sus resultados (se declara); escrita en el archivo por la sesión de master"
+    que:
+      - "sensibilidad del criterio del top 5 al conteo de bloques: K = bloques sin cuerdas sin nudos / 6 y K = bloques que
+         cuadran (sin vacías, error ≤ 2 %) / 6, con la misma función m1_seleccion.criterio (herramientas/sensibilidad_bloques.py)"
+      - "estabilidad del top 5 final: el criterio recalculado en cada réplica del bootstrap (filtro fijo: con B = 200 nadie
+         pasa q < 0,20) y en las 35 configuraciones de la curva del multiverso (B = 5000, filtro recalculado), con E, K y G
+         fijos en su valor principal (herramientas/estabilidad_criterio.py)"
+      - "puesto en CB-01 de los seis quipus de Santa (Medrano y Urton, 2018) como comprobación posterior, no como control
+         positivo del método"
+    por_que: "el jurado simulado señaló que K cuenta bloques que dependen de valores supuestos y que la estabilidad se midió
+              sobre el orden por p y no sobre el criterio final. Es evidencia posterior: no cambia CB-01, el ranking, el top 5
+              ni la clase"
+  - fecha: "2026-11-28"
+    quien: "sesión VF-01, DESPUÉS de conocer el top 5 final (se declara); escrita en el archivo por la sesión de master"
+    que: "VF-01 «variantes del formato local» (seis tramos 4-2-1-4-1-3 por grupos o por dos colores alternados, proporciones sin escala), con preregistro propio (especificaciones/preregistro-variantes-formato.yaml, commit bad1081); validado contra los 448 quipus reales (R@5 = 0,82 con 20 % de daño a escalas distintas de 1; CB-01 = 0,13; falsas alarmas 0,002); en el corpus 0 fichas con p ≤ 0,05 y q = 1 en todas"
+    por_que: "respuesta de Alejo Rojas del 28-nov (buscar variantes del formato, no valores absolutos). Exploratorio: no cambia CB-01, el ranking, el top 5 ni la clase. Registro: etapas/registros/VF01.md"
+  - fecha: "2026-11-28"
+    quien: "sesión de master, DESPUÉS de conocer el top 5 final y VF-01 (se declara)"
+    que: "VF-02 «formato local con largos libres» (seis tramos de cualquier tamaño, proporciones sin escala, tres nulos), con preregistro propio (especificaciones/preregistro-formato-libre.yaml, commit f0a75ec). NO VALIDADO: R@5 = 0,28 (pedido ≥ 0,50) por un error de diseño del nulo del orden en la lectura por colores; falsas alarmas 0,007 y 0,002. En el corpus, 4 fichas con p ≤ 0,05 (controles: 3 y 1) y q conjunto = 1 en todas"
+    por_que: "VF-01 no ve variantes con otro número de cuerdas por categoría. Exploratorio: no cambia CB-01, el ranking, el top 5 ni la clase. Registro: etapas/registros/VF02.md"

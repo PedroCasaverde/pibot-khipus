@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiBot · comparador de khipus</title>
+<link rel="stylesheet" href="fuentes.css">
+<link rel="stylesheet" href="pibot.css">
+<link rel="stylesheet" href="pibot-anim.css">
+<link rel="stylesheet" href="pibot-red.css">
+</head>
+<body>
+<div id="app" class="yp"></div>
+<footer class="pibot-pie" id="pibot-pie">
+  <p><span lang="es">PiBot · comparador de khipus · Hackatón Global del Quipu 2026</span><span lang="en">PiBot · khipu comparator · Global Quipu Hackathon 2026</span></p>
+  <p class="chico"><span lang="es">Datos: corpus oficial del reto · Khipu Field Guide (Khosla, 2026) · fotos de museos con su crédito</span><span lang="en">Data: official challenge corpus · Khipu Field Guide (Khosla, 2026) · museum photos with their credits</span></p>
+</footer>
+<!-- PiBot: ingresas un khipu y lo compara en el navegador con los del corpus. Su documentación está en documentacion.html. -->
+<!-- Datos (fuera de git; si falta uno, la página sigue): p y top 5 (exportar_demo.py), cuerdas de las 448 (exportar_corpus.py),
+     los 71 externos del KFG (exportar_externos.py) y las fotos de museo con su crédito (datos-fotos.js). -->
+<script src="datos/datos-real.js" onerror="this.remove()"></script>
+<script src="datos/datos-corpus.js" onerror="this.remove()"></script>
+<script src="datos/datos-externos.js" onerror="this.remove()"></script>
+<script src="datos/datos-fotos.js" onerror="this.remove()"></script>
+<!-- La red de parecidos de los 519 (herramientas/red_parecidos.py; fuera de git): posiciones, familias y control -->
+<script src="datos/datos-red.js" onerror="this.remove()"></script>
+<script src="dibujo.js"></script>
+<script src="comparar.js"></script>
+<script src="pibot-anim.js"></script>
+<script src="pibot-red.js"></script>
+<script src="pibot.js"></script>
+</body>
+</html>

@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiBot · documentación</title>
+<meta name="description" content="Qué hace PiBot, el comparador de khipus de PiBot, cómo compara y de dónde sale cada número.">
+<!-- La documentación de PiBot (28-nov). Página estática y bilingüe: no lee nada de demo/datos/ ni nombra ningún khipu por su
+     código («el candidato 1»). Cada cifra sale de entrega/README.plantilla.md, etapas/sustento/respaldo.md o
+     etapas/PROMPTS-ENTREGA.md, y el cordón del candidato 1 (4 firmes y 2 posibles, en ese orden) de su evidencia en Python.
+     El idioma: ?lang=en o el que se eligió en PiBot (la clave 'pibot-lang' de localStorage, la misma de pibot.js). -->
+<script>
+  // El idioma, antes de pintar (así no parpadea): primero ?lang=, después el guardado por PiBot, y si no, español.
+  (function () {
+    var q = null, g = null;
+    try { q = new URLSearchParams(location.search).get('lang'); } catch (e) { /* navegador viejo */ }
+    try { g = localStorage.getItem('pibot-lang'); } catch (e) { /* sin almacenamiento */ }
+    document.documentElement.lang = (q || g) === 'en' ? 'en' : 'es';
+  })();
+</script>
+<link rel="stylesheet" href="fuentes.css">
+<link rel="stylesheet" href="pibot.css">
+<style>
+  /* Lo propio de esta página; los colores, la letra y la cabecera son los de pibot.css. */
+  html:not([lang="en"]) [lang="en"], html[lang="en"] [lang="es"] { display: none !important; }
+  .yp-enlace[aria-current="page"] { color: var(--texto); }
+  .doc { max-width: 46rem; margin: 0 auto; padding: 22px 16px 40px; }
+  .doc-arriba { margin: 0 0 18px; }
+  .doc-cab h1 { font-weight: 300; font-size: 2.4rem; line-height: 1.12; margin: 0 0 10px; }
+  .doc-lema { color: var(--texto-2); font-size: 1.08rem; margin: 0 0 24px; }
+  .doc-indice { border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); padding: 14px 0 8px; margin: 0 0 34px; }
+  .doc-indice ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 28px; }
+  .doc-indice li { margin: 0 0 6px; break-inside: avoid; }
+  .doc-indice a { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); color: var(--texto-2); text-decoration: none; }
+  .doc-indice a:hover { color: var(--texto); }
+  .doc-indice b { font-weight: 400; }
+  .doc-texto section { margin: 0 0 40px; scroll-margin-top: 16px; }
+  .doc-texto h2 { font-weight: 600; font-size: 1.32rem; line-height: 1.25; margin: 0 0 12px; }
+  .doc-texto h2 .n { color: var(--texto-2); font-weight: 300; margin-right: 10px; }
+  .doc-texto h3 { font-weight: 600; font-size: 1.05rem; margin: 22px 0 8px; }
+  .doc-texto p, .doc-texto li, .doc-texto dd { line-height: 1.6; overflow-wrap: break-word; }
+  .doc-texto p { margin: 0 0 12px; }
+  .doc-texto ul, .doc-texto ol { margin: 0 0 12px; padding-left: 1.25em; }
+  .doc-texto li { margin: 0 0 7px; }
+  .doc-texto strong { font-weight: 600; }
+  .doc-texto a { color: var(--texto); text-underline-offset: 2px; }
+  .doc-texto code { font: inherit; font-size: .92em; background: var(--panel); border-radius: 4px; padding: 0 5px; overflow-wrap: anywhere; }
+  .doc .yp-cifras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 20px; margin: 4px 0 22px; }
+  .doc .yp-cifras span { max-width: none; }
+  .doc-ejemplo { border-left: 2px solid var(--texto-2); padding: 2px 0 2px 14px; }
+  /* el cordón, dibujado como en PiBot (pibot.js, cordon): lleno = firme, hueco = posible, marca sola = no aparece */
+  .doc-cordon { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 4px 0 12px; padding: 14px 16px;
+    background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; }
+  .doc-cordon svg { flex: none; }
+  .doc-cordon figcaption { color: var(--texto-2); font-size: .92rem; flex: 1 1 16rem; }
+  .doc-ley { list-style: none; padding: 0 !important; margin: 0 0 16px !important; }
+  .doc-ley li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+  .doc-ley svg { position: relative; top: 4px; }
+  /* la declaración de uso de IA: una tarjeta por herramienta (una tabla de 3 columnas no entra en un celular) */
+  .doc-ia { background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; padding: 12px 16px 6px; margin: 0 0 10px; }
+  .doc-ia h4 { font-size: 1rem; font-weight: 600; margin: 0 0 4px; }
+  .doc-ia dl { margin: 0; }
+  .doc-ia dt { color: var(--texto-2); font-size: .875rem; margin: 8px 0 2px; }
+  .doc-ia dd { margin: 0 0 6px; }
+  .doc-ia code { background: var(--fondo); }
+  .doc-abajo { margin: 8px 0 0; }
+  .pibot-pie { text-align: center; color: var(--texto-2); font-size: .8rem; padding: 26px 16px 34px; border-top: 1px solid var(--linea); }
+  .pibot-pie p { margin: 0 0 4px; }
+  .pibot-pie .chico { font-size: .72rem; }
+  /* pantalla ancha: el índice a la izquierda, fijo al bajar */
+  @media (min-width: 1100px) {
+    .doc { max-width: 1120px; }
+    .doc-art { display: grid; grid-template-columns: 220px minmax(0, 46rem); grid-template-areas: "indice cab" "indice texto";
+      column-gap: 64px; justify-content: center; }
+    .doc-cab { grid-area: cab; }
+    .doc-texto { grid-area: texto; }
+    .doc-indice { grid-area: indice; position: sticky; top: 24px; align-self: start; border: 0; padding: 6px 0 0; margin: 0; }
+    .doc-indice ol { columns: 1; }
+    .doc-arriba, .doc-abajo { margin-left: max(0px, calc((100% - 220px - 64px - 46rem) / 2)); }
+  }
+  /* celular: una columna; letra chica de 14 px o más y áreas de toque de 44 px */
+  @media (max-width: 599.98px) {
+    .doc { padding: 14px 16px 32px; }
+    .doc-cab h1 { font-size: 1.95rem; }
+    .doc-indice ol { columns: 1; }
+    .doc .yp-cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; }
+    .doc-cordon figcaption { font-size: .875rem; }
+  }
+  @media (max-width: 599.98px), (pointer: coarse) {
+    .doc-indice a { min-height: 44px; align-items: center; }
+    .doc-indice li { margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="yp">
+<header class="yp-cab">
+  <a class="yp-marca" href="index.html" data-volver><b>PIBOT</b><span lang="es">comparador de khipus</span><span lang="en">khipu comparator</span></a>
+  <nav class="yp-nav"><span class="yp-idioma"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span>
+    <a href="documentacion.html" class="yp-enlace" aria-current="page" data-doc><span lang="es">Documentación</span><span lang="en">Documentation</span></a></nav>
+</header>
+
+<main class="doc">
+<p class="doc-arriba"><a class="yp-volver" href="index.html" data-volver><span lang="es">‹ Volver a PiBot</span><span lang="en">‹ Back to PiBot</span></a></p>
+
+<!-- ================================================ ESPAÑOL ================================================ -->
+<article class="doc-art" lang="es">
+  <header class="doc-cab">
+    <h1>Documentación de PiBot</h1>
+    <p class="doc-lema">Qué hace PiBot, cómo compara los khipus y de dónde sale cada número.</p>
+  </header>
+  <nav class="doc-indice" aria-label="Contenido">
+    <p class="yp-et">Contenido</p>
+    <ol>
+      <li><a href="#es-1"><b>1</b>Qué es PiBot</a></li>
+      <li><a href="#es-2"><b>2</b>Qué puedes ingresar</a></li>
+      <li><a href="#es-3"><b>3</b>Cómo compara</a></li>
+      <li><a href="#es-4"><b>4</b>La probabilidad de que el azar lo iguale</a></li>
+      <li><a href="#es-5"><b>5</b>Los cinco candidatos</a></li>
+      <li><a href="#es-6"><b>6</b>Cómo se validó</a></li>
+      <li><a href="#es-7"><b>7</b>Datos, fuentes y créditos</a></li>
+      <li><a href="#es-8"><b>8</b>Lo que queda por resolver</a></li>
+      <li><a href="#es-9"><b>9</b>Código, licencia y uso de IA</a></li>
+    </ol>
+  </nav>
+  <div class="doc-texto">
+
+  <section id="es-1">
+    <h2><span class="n">1</span>Qué es PiBot y para quién</h2>
+    <p><strong>PiBot es un comparador de khipus para arqueólogos e historiadores.</strong> Ingresas un khipu y PiBot busca los más parecidos entre los 448 khipus del reto, dice por qué se parecen y si ese parecido es más que suerte.</p>
+    <p>Con él respondemos el Nivel 2 del reto (qué khipus del corpus son del mismo género que el modelo de Huánuco), con el Nivel 3 de respaldo (que no es casualidad).</p>
+    <div class="yp-cifras">
+      <div><b>448</b><span>khipus del reto</span></div>
+      <div><b>71</b><span>externos, si amplías</span></div>
+      <div><b>10</b><span>pasan el filtro para ser candidato</span></div>
+      <div><b>5</b><span>candidatos «a revisar»</span></div>
+      <div><b>0</b><span>con evidencia fuerte</span></div>
+    </div>
+    <p><strong>PiBot no decide el género.</strong> Ordena piezas para revisar; la atribución sigue abierta y la decide el especialista, mirando la pieza en el museo. El quipu guarda. PiBot cuenta. El arqueólogo decide.</p>
+  </section>
+
+  <section id="es-2">
+    <h2><span class="n">2</span>Qué puedes ingresar y contra qué se compara</h2>
+    <p>Hay tres entradas:</p>
+    <ul>
+      <li><strong>El modelo de Huánuco</strong> (por defecto): la ficha que Alejo Rojas reconstruyó a partir de la declaración de los señores chupaychu de Huánuco en 1549; el khipu original no existe. Trae dos cuentas: la del Estado (800 · 700 · 500) y la de la comunidad (800 · 580 · 500). Sus colores son parte de la reconstrucción: el documento de 1549 no los registra.</li>
+      <li><strong>Un khipu del reto</strong>, buscado por su código o su alias.</li>
+      <li><strong>Tu khipu</strong> («Pegar mi khipu»): los valores de sus cuerdas, en orden, y si quieres sus grupos; o un CSV con las columnas <code>valor</code>, <code>grupo</code> y <code>color</code>.</li>
+    </ul>
+    <p>PiBot compara la entrada, en tu navegador, con <strong>los 448 khipus del reto</strong>: las fichas del corpus oficial con al menos 10 cuerdas con valor. Si pides ampliar («+ 71 khipus del Khipu Field Guide»), suma <strong>71 khipus externos</strong> que el reto no trae, con la etiqueta «externo»; no entran al ranking.</p>
+    <p>«Afinar la búsqueda» filtra por parte del modelo (lo estatal o lo local), región y tamaño. «Buscar parecidos a este khipu» usa cualquier resultado como entrada nueva.</p>
+  </section>
+
+  <section id="es-3">
+    <h2><span class="n">3</span>Cómo compara: el parecido, de 0 a 100</h2>
+    <p>El <strong>parecido</strong> es el promedio de hasta tres comparaciones (PiBot dice cuántas entraron):</p>
+    <ol>
+      <li><strong>Sumas en orden.</strong> Busca, siguiendo el orden de las cuerdas, tramos que sumen lo mismo que las sumas de la entrada; con el modelo, sus 6 bloques: 800, 700, 800, 580, 500 y 500. Entre un bloque y otro puede haber cuerdas ajenas. Acepta un margen de hasta 10&nbsp;%, porque las cuentas decimales eran aproximadas: en Angaraes, 99 y 82 tributarios formaban cada uno una pachaka de 100 (Pärssinen, 2026).</li>
+      <li><strong>Proporciones de los grupos, sin escala.</strong> Compara los totales de los grupos como proporciones: es la única de las tres que no cambia con la escala. Lo pidió Alejo Rojas: «no deberíamos pensar en valores absolutos».</li>
+      <li><strong>Tamaño de los grupos:</strong> cuántas cuerdas tiene cada uno.</li>
+    </ol>
+    <p>Desde 75 se lee «posible variante», nunca «el mismo khipu».</p>
+    <p><strong>Una cuerda sin nudos no se lee como cero.</strong> Puede ser un cero, una cuenta ya pagada (los khipus se deshacían al terminar de pagar) o un dato perdido (Pärssinen, 2026). En la búsqueda cuenta como un valor desconocido, entre 0 y el valor más alto del khipu, sin contar rarezas.</p>
+    <p><strong>El cordón</strong> resume las sumas: una cuerda corta con un nudo por suma.</p>
+    <figure class="doc-cordon">
+      <svg viewBox="0 0 150 20" width="150" height="20" role="img" aria-label="El cordón del candidato 1: los nudos 1 y 5 huecos y los demás llenos">
+        <line x1="0" y1="10" x2="150" y2="10" stroke="var(--texto-2)" stroke-width="1.2"/>
+        <circle cx="10" cy="10" r="6.2" fill="var(--fondo-nudo)" stroke="var(--estado)" stroke-width="1.6"/>
+        <circle cx="36" cy="10" r="7" fill="var(--estado)"/>
+        <circle cx="62" cy="10" r="7" fill="var(--comunidad)"/>
+        <circle cx="88" cy="10" r="7" fill="var(--comunidad)"/>
+        <circle cx="114" cy="10" r="6.2" fill="var(--fondo-nudo)" stroke="var(--estado)" stroke-width="1.6"/>
+        <circle cx="140" cy="10" r="7" fill="var(--comunidad)"/>
+      </svg>
+      <figcaption>El cordón del candidato 1: 4 sumas firmes y 2 posibles. Naranja, una suma del Estado; azul, de la comunidad.</figcaption>
+    </figure>
+    <ul class="doc-ley">
+      <li><svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><line x1="0" y1="8" x2="24" y2="8" stroke="var(--texto-2)" stroke-width="1.2"/><circle cx="12" cy="8" r="6" fill="var(--nudo)"/></svg><span><strong>Nudo lleno: firme.</strong> La suma aparece con cuerdas que tienen nudos.</span></li>
+      <li><svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><line x1="0" y1="8" x2="24" y2="8" stroke="var(--texto-2)" stroke-width="1.2"/><circle cx="12" cy="8" r="5.2" fill="var(--fondo-nudo)" stroke="var(--nudo)" stroke-width="1.6"/></svg><span><strong>Nudo hueco: posible.</strong> La suma aparecería si las cuerdas sin nudos valieran lo justo.</span></li>
+      <li><svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><line x1="0" y1="8" x2="24" y2="8" stroke="var(--texto-2)" stroke-width="1.2"/><line x1="12" y1="4.4" x2="12" y2="11.6" stroke="var(--texto-2)" stroke-width="1.2"/></svg><span><strong>Solo la marca:</strong> la suma no aparece.</span></li>
+    </ul>
+    <p>Al abrir un resultado, «Por qué se parecen» sigue el orden que pidió Rojas: primero la posición (grupos y espacios), después los valores y al final el color, como patrón. «Lado a lado» pone las cuerdas de los dos khipus, una columna por suma.</p>
+    <p><strong>La red de parecidos</strong> une los 519 khipus (los 448 y los 71) por su parecido, en familias. Es exploratoria: sus familias mezclan lugares y no cambian el ranking ni el top 5.</p>
+  </section>
+
+  <section id="es-4">
+    <h2><span class="n">4</span>La probabilidad de que el azar lo iguale</h2>
+    <p>Responde a la pregunta «¿este parecido es más que suerte?». Solo existe cuando la entrada es <strong>el modelo completo</strong>. Con otra entrada, PiBot muestra «—»: el parecido solo no prueba nada, porque en khipus largos con números redondos las sumas aparecen a menudo por azar.</p>
+    <p><strong>Cómo se calcula.</strong> Un programa en Python mide cuánto se acerca cada khipu al modelo con un puntaje que junta tres pruebas (en el código, CB-01): la cadena larga (los 6 bloques en orden), la cadena corta (los 3 bloques del Estado o los 3 de la comunidad, en orden) y los espacios entre grupos (si los cortes entre bloques caen donde el khipu tiene espacios entre grupos). Las tres se juntan con el método de Cauchy. Después baraja las cuerdas del khipu entre 2000 y 20&nbsp;000 veces: cambia sus valores de cuerda al azar y deja en su sitio las cuerdas sin nudos, los colores y los grupos. La probabilidad es la fracción de barajadas que, con ese puntaje, se parecen al modelo tanto o más que el khipu real. El navegador no la recalcula: la lee ya calculada.</p>
+    <p class="doc-ejemplo"><strong>Cómo se lee «1 en 570».</strong> Del candidato 1, PiBot dice «0,18&nbsp;% · 1 en 570»: de cada 570 barajadas, 1 se parece al modelo tanto o más que el khipu real. Mientras más chica, más raro por azar.</p>
+    <p><strong>No es la probabilidad de que sea el khipu de Huánuco.</strong></p>
+    <p>A 15 khipus del reto el azar los iguala menos de 1 vez en 100; en 2000 corpus barajados nunca hubo más de 8. En cada uno, PiBot dice cuál de las tres pruebas lo hace raro.</p>
+  </section>
+
+  <section id="es-5">
+    <h2><span class="n">5</span>Cómo se eligieron los cinco candidatos</h2>
+    <p><strong>Primero, un filtro.</strong> Como se probaron 448 khipus a la vez, cada valor p se ajusta por eso (valor q, método de Benjamini–Hochberg). Para ser candidato, el valor q tiene que ser menor que 0,20. Lo pasan 10 khipus; entre ellos se espera que hasta 2 sean falsas alarmas.</p>
+    <p><strong>Después, un criterio.</strong> Entre esos 10, promedia cuatro partes, cada una de 0 a 1: la señal (su puesto por valor p), la especificidad (frente a 50 listas falsas con la misma forma que el modelo y otras cifras), los bloques de la cadena que repite y los espacios entre grupos o cambios de color. Los cinco primeros son el top 5. El criterio se escribió después de ver el orden por valor p y antes de saber qué cinco daría; está con fecha en el preregistro.</p>
+    <p><strong>No son los cinco más parecidos.</strong> Un parecido alto es común en khipus largos: 129 khipus del corpus repiten los 6 bloques del modelo. Y varios de los primeros por valor p no repiten ningún bloque: su señal es el orden de los valores, no la cadena.</p>
+    <p><strong>Los cinco quedan «a revisar».</strong> Ninguno llega a evidencia fuerte, y ninguno le gana a las 50 listas falsas: se parecen a la forma de la cuenta (cadenas de sumas en orden), no a los números exactos de Huánuco. El 5.º y el 6.º del criterio casi empatan (0,644 y 0,641 de 1); el 6.º y los siguientes se abren en PiBot con la misma evidencia.</p>
+    <p><strong>Una mención, fuera de la lista: el puesto 16 por valor p.</strong> Queda fuera del filtro por poco (q = 0,285), pero tiene el puntaje del criterio más alto del corpus (0,98), sus 6 bloques aparecen y le gana a 49 de las 50 listas falsas. En contra: viene del archivo de Inkawasi (Cañete), estudiado como contabilidad de almacén y tributo (Urton y Chu, 2015, 2019), otro género que el del modelo. Queda anotado para el museo, sin entrar en la lista: el top 5 lo decide la regla escrita antes.</p>
+  </section>
+
+  <section id="es-6">
+    <h2><span class="n">6</span>Cómo se validó</h2>
+    <p><strong>Con khipus plantados.</strong> Escondimos el modelo, con el 20&nbsp;% de sus cuerdas estropeadas, en khipus que no se usaron para elegir el método, y contamos cuántas veces quedaba entre los 5 primeros:</p>
+    <ul>
+      <li><strong>Antes de mirar el corpus,</strong> con la regla de la validación: 63 de cada 100 veces, compitiendo con khipus barajados.</li>
+      <li><strong>Después</strong> (revisión estadística del 28 de noviembre), con la regla que se aplicó al corpus: 71 de cada 100 contra khipus barajados y 39 contra los khipus reales del corpus. Un khipu barajado no tiene el orden propio de uno real: es un rival más fácil.</li>
+    </ul>
+    <p>La meta era 80 de cada 100: no se llega, y lo decimos. Los programas publicados (khipu-null y K-CAT) llegan a entre 2 y 20 de cada 100 en las mismas pruebas.</p>
+    <p><strong>Falsas alarmas.</strong> En 2000 copias barajadas del propio corpus, el método marca por error 2 de cada 100 khipus donde se admiten 5.</p>
+    <p><strong>Reglas con fecha.</strong> Las reglas del método y de la validación quedaron escritas con fecha antes de mirar el corpus (el preregistro); lo que se escribió después está marcado como posterior.</p>
+    <p><strong>El navegador da lo mismo que Python</strong> en los 223 casos de prueba de la búsqueda y en las 448 fichas.</p>
+  </section>
+
+  <section id="es-7">
+    <h2><span class="n">7</span>Datos, fuentes y créditos</h2>
+    <ul>
+      <li><strong>El corpus del reto:</strong> la selección de la organización sobre el Open Khipu Repository 2.1.0 (licencia MIT; <a href="https://doi.org/10.5281/zenodo.18025748">doi.org/10.5281/zenodo.18025748</a>), con 600 khipus. PiBot usa los 448 que tienen al menos 10 cuerdas con valor. Ningún dato externo cambió el ranking principal: la respuesta sale solo del corpus oficial.</li>
+      <li><strong>El Khipu Field Guide 2026</strong> (Khosla): de sus khipus que el reto no trae salen los 71 externos.</li>
+      <li><strong>El modelo:</strong> Alejo Rojas (2026), la ficha del modelo de Huánuco y la presentación «Quipu Huánuco» (hackatonquipu.com).</li>
+      <li><strong>Las charlas del evento.</strong> Alejo Rojas (27 y 28 de noviembre de 2026) pidió mirar primero la posición, después el valor y al final el color, y no pensar en valores absolutos. Dhavit Prem (charla y mentoría del 28 de noviembre) nos dio la idea: la yupana calcula y el khipu guarda; y nos pidió una herramienta para el arqueólogo que acepte un khipu nuevo y piense en plausibilidad, no en exactitud. De Martti Pärssinen (28 de noviembre) tomamos tres puntos: las cuerdas sin nudos, el orden en las cuentas de tributo y las cifras aproximadas.</li>
+      <li><strong>Las fotos de museos,</strong> de 126 khipus: Ethnologisches Museum de Berlín y Linden-Museum Stuttgart (vía Deutsche Digitale Bibliothek), Världskulturmuseet de Gotemburgo (vía Europeana) y The Cleveland Museum of Art; del Smithsonian, solo el enlace a su ficha. Cada foto lleva su crédito, su licencia y el enlace a la ficha del museo. Son solo para mirar la pieza.</li>
+      <li><strong>La letra:</strong> Proxima Nova (Mark Simonson Studio), con licencia comprada.</li>
+    </ul>
+  </section>
+
+  <section id="es-8">
+    <h2><span class="n">8</span>Lo que queda por resolver</h2>
+    <ul>
+      <li><strong>Ninguno de los cinco llega a evidencia fuerte,</strong> y el parecido no es exclusivo de Huánuco: con 50 listas inventadas de la misma forma y otras cifras, el parecido es igual de bueno.</li>
+      <li><strong>Un tercio de las cuerdas del corpus no tiene nudos</strong> (12&nbsp;628 de 37&nbsp;526), y eso decide mucho: si se leyeran como cero, el top 5 sería otro.</li>
+      <li><strong>El formato ideal de la ficha no aparece en el corpus,</strong> ni a otra escala ni con otros largos. Es un khipu de planificación, como dijo Rojas.</li>
+      <li><strong>Falta mirar las piezas en el museo,</strong> con especialistas, empezando por las cuerdas que cada candidato pide revisar.</li>
+      <li><strong>PiBot no calcula la probabilidad de un khipu pegado:</strong> solo el modelo de Huánuco tiene la prueba de barajado.</li>
+      <li><strong>El método no se ha probado con un caso real de respuesta conocida.</strong></li>
+    </ul>
+  </section>
+
+  <section id="es-9">
+    <h2><span class="n">9</span>Código, licencia y uso de IA</h2>
+    <p><strong>Código y licencia.</strong> El código de PiBot y del método está en su repositorio público, <a href="https://github.com/PedroCasaverde/pibot-khipus">github.com/PedroCasaverde/pibot-khipus</a>, con licencia MIT. La licencia cubre nuestro código y nuestros textos. No cubre los datos del reto, que no se incluyen ni se redistribuyen, ni el código de terceros, que conserva la suya, ni las fotos de museos ni la letra Proxima Nova, que tampoco se incluyen.</p>
+    <h3>Uso de inteligencia artificial</h3>
+    <p><strong>Ningún resultado numérico sale de una IA.</strong> Todos salen del código del repositorio y se pueden reproducir. <strong>El equipo (Pedro Casaverde y Gianina Alvarez) planteó el enfoque y revisó y decidió cada paso; la IA apoyó en el código y en los textos.</strong></p>
+    <div class="doc-ia">
+      <h4>Claude (Anthropic), en Claude Code, con Claude Opus 5.5 y Claude Sonnet 5.5</h4>
+      <dl>
+        <dt>Para qué se usó</dt>
+        <dd>Apoyo para escribir y revisar el código, las pruebas y los scripts de análisis, siempre con revisión del equipo; organizar el trabajo por etapas; investigar la literatura; armar el catálogo de ideas; redactar los documentos (el README, el «Uso del corpus», el guion del pitch, las hojas de evidencia, los textos de PiBot y esta página). Varias sesiones trabajaron en paralelo, cada una en su copia del repositorio.</dd>
+        <dt>Cómo se controló</dt>
+        <dd>Cada prueba tiene ensayos con respuestas conocidas (la primera es la ficha del modelo) y se calibró con khipus plantados antes de mirar el corpus. Cada etapa tuvo una revisión en otra sesión de la IA, que veía solo el código y la descripción de la idea, no los resultados, y un «jurado simulado» que leía los documentos contra las tablas de origen. Sus hallazgos están corregidos o anotados. Las frases de las hojas de evidencia y de PiBot son plantillas que se llenan con números ya calculados. PiBot trae dos pruebas que comparan lo que calcula en el navegador con Python (<code>demo/probar_pibot.js</code> y <code>demo/probar_comparar.js</code>).</dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>Codex (OpenAI)</h4>
+      <dl>
+        <dt>Para qué se usó</dt>
+        <dd>Auditorías puntuales del método y de los números, y propuestas de diseño para PiBot (la respuesta del reto con la mención, «Revisar un tramo», el panel «Por qué se parecen» y la red).</dd>
+        <dt>Cómo se controló</dt>
+        <dd>Cada hallazgo y cada propuesta se comprobó contra el código y los datos antes de aplicarlo. Por su auditoría se quitó de PiBot una cifra que no era una probabilidad válida.</dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>Claude Haiku 4.5 en Amazon Bedrock</h4>
+      <dl>
+        <dt>Para qué se usó</dt>
+        <dd>Ordenar en categorías y cantidades las 72 recitaciones de <i>Textos andinos</i> ya extraídas (listas coloniales para comparar).</dd>
+        <dt>Cómo se controló</dt>
+        <dd>Salida estructurada, validación automática de las sumas y corrección donde falló; se guardaron las respuestas crudas. <strong>Nunca se usó para puntuar.</strong></dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>Claude Haiku 4.5 en Amazon Bedrock (probado y no adoptado)</h4>
+      <dl>
+        <dt>Para qué se usó</dt>
+        <dd>Redactar el texto para arqueólogos de la hoja de evidencia de un candidato.</dd>
+        <dt>Cómo se controló</dt>
+        <dd>2 de 2 textos entendían mal la evidencia (por ejemplo, decían que el quipu «supera a 50 listas falsas», cuando es al revés). No se usa.</dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>AssemblyAI</h4>
+      <dl>
+        <dt>Para qué se usó</dt>
+        <dd>Transcribir las grabaciones del evento (las charlas de Alejo Rojas del 27 y del 28 de noviembre, las de Martti Pärssinen y Dhavit Prem del 28 de noviembre y la mentoría del 28 de noviembre) para tomar notas con minutos.</dd>
+        <dt>Cómo se controló</dt>
+        <dd>Las notas citan el minuto. Las de las charlas de Rojas del 27 de noviembre y de Pärssinen se compararon con las láminas oficiales.</dd>
+      </dl>
+    </div>
+    <p>La IA no decidió qué khipu es candidato: lo decide un criterio escrito en el preregistro, y lo que no se pudo comprobar se dice. La declaración completa, con lo preparado antes del inicio, está en el README del repositorio (sección 6).</p>
+  </section>
+
+  </div>
+</article>
+
+<!-- ================================================ ENGLISH ================================================ -->
+<article class="doc-art" lang="en">
+  <header class="doc-cab">
+    <h1>PiBot documentation</h1>
+    <p class="doc-lema">What PiBot does, how it compares khipus and where each number comes from.</p>
+  </header>
+  <nav class="doc-indice" aria-label="Contents">
+    <p class="yp-et">Contents</p>
+    <ol>
+      <li><a href="#en-1"><b>1</b>What PiBot is</a></li>
+      <li><a href="#en-2"><b>2</b>What you can enter</a></li>
+      <li><a href="#en-3"><b>3</b>How it compares</a></li>
+      <li><a href="#en-4"><b>4</b>The probability that chance matches it</a></li>
+      <li><a href="#en-5"><b>5</b>The five candidates</a></li>
+      <li><a href="#en-6"><b>6</b>How it was validated</a></li>
+      <li><a href="#en-7"><b>7</b>Data, sources and credits</a></li>
+      <li><a href="#en-8"><b>8</b>What is still open</a></li>
+      <li><a href="#en-9"><b>9</b>Code, license and use of AI</a></li>
+    </ol>
+  </nav>
+  <div class="doc-texto">
+
+  <section id="en-1">
+    <h2><span class="n">1</span>What PiBot is, and who it is for</h2>
+    <p><strong>PiBot is a khipu comparator for archaeologists and historians.</strong> You enter a khipu and PiBot finds the most similar ones among the 448 khipus of the challenge, shows why they are similar and whether that similarity is more than luck.</p>
+    <p>With it we answer Level 2 of the challenge (which khipus of the corpus belong to the same genre as the Huánuco model), backed by Level 3 (showing it is not chance).</p>
+    <div class="yp-cifras">
+      <div><b>448</b><span>challenge khipus</span></div>
+      <div><b>71</b><span>external ones, if you widen</span></div>
+      <div><b>10</b><span>pass the filter to be a candidate</span></div>
+      <div><b>5</b><span>candidates “to review”</span></div>
+      <div><b>0</b><span>with strong evidence</span></div>
+    </div>
+    <p><strong>PiBot does not decide the genre.</strong> It ranks pieces to review; the attribution stays open and the specialist decides it, looking at the piece in the museum. The khipu keeps. PiBot counts. The archaeologist decides.</p>
+  </section>
+
+  <section id="en-2">
+    <h2><span class="n">2</span>What you can enter, and what it is compared with</h2>
+    <p>There are three inputs:</p>
+    <ul>
+      <li><strong>The Huánuco model</strong> (the default): the record Alejo Rojas reconstructed from what the Chupaychu lords of Huánuco declared in 1549; the original khipu does not exist. It holds two accounts: the State’s (800 · 700 · 500) and the community’s (800 · 580 · 500). Its colors are part of the reconstruction: the 1549 document does not record them.</li>
+      <li><strong>A challenge khipu</strong>, found by its code or its alias.</li>
+      <li><strong>Your own khipu</strong> (“Paste my khipu”): the values of its cords, in order, and its groups if you want; or a CSV with the columns <code>valor</code> (value), <code>grupo</code> (group) and <code>color</code>.</li>
+    </ul>
+    <p>PiBot compares the input, in your browser, with <strong>the 448 challenge khipus</strong>: the records of the official corpus with at least 10 cords with a value. If you ask to widen it (“+ 71 khipus from the Khipu Field Guide”), it adds <strong>71 external khipus</strong> the challenge does not include, labeled “external”; they are not in the ranking.</p>
+    <p>“Refine the search” filters by part of the model (the State part or the local part), region and size. “Find khipus similar to this one” uses any result as a new input.</p>
+  </section>
+
+  <section id="en-3">
+    <h2><span class="n">3</span>How it compares: similarity, from 0 to 100</h2>
+    <p><strong>Similarity</strong> is the average of up to three comparisons (PiBot says how many counted):</p>
+    <ol>
+      <li><strong>Sums in order.</strong> Following the order of the cords, it looks for runs that add up to the sums of the input; with the model, its 6 blocks: 800, 700, 800, 580, 500 and 500. There can be unrelated cords between one block and the next. It accepts a margin of up to 10%, because decimal counts were approximate: in Angaraes, 99 and 82 tributaries each made up a pachaka of 100 (Pärssinen, 2026).</li>
+      <li><strong>Group proportions, at any scale.</strong> It compares the group totals as proportions: the only one of the three that does not change with scale. Alejo Rojas asked for it: “we should not think in absolute values”.</li>
+      <li><strong>Group sizes:</strong> how many cords each group has.</li>
+    </ol>
+    <p>From 75 up it reads “possible variant”, never “the same khipu”.</p>
+    <p><strong>A knotless cord is not read as zero.</strong> It may be a zero, an account already paid (khipus were undone once paid) or lost data (Pärssinen, 2026). In the search it counts as an unknown value between 0 and the highest value of the khipu, leaving out outliers.</p>
+    <p><strong>The cord</strong> sums it up: a short cord with one knot per sum.</p>
+    <figure class="doc-cordon">
+      <svg viewBox="0 0 150 20" width="150" height="20" role="img" aria-label="The cord of candidate 1: knots 1 and 5 hollow and the rest filled">
+        <line x1="0" y1="10" x2="150" y2="10" stroke="var(--texto-2)" stroke-width="1.2"/>
+        <circle cx="10" cy="10" r="6.2" fill="var(--fondo-nudo)" stroke="var(--estado)" stroke-width="1.6"/>
+        <circle cx="36" cy="10" r="7" fill="var(--estado)"/>
+        <circle cx="62" cy="10" r="7" fill="var(--comunidad)"/>
+        <circle cx="88" cy="10" r="7" fill="var(--comunidad)"/>
+        <circle cx="114" cy="10" r="6.2" fill="var(--fondo-nudo)" stroke="var(--estado)" stroke-width="1.6"/>
+        <circle cx="140" cy="10" r="7" fill="var(--comunidad)"/>
+      </svg>
+      <figcaption>The cord of candidate 1: 4 firm sums and 2 possible ones. Orange, a State sum; blue, a community sum.</figcaption>
+    </figure>
+    <ul class="doc-ley">
+      <li><svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><line x1="0" y1="8" x2="24" y2="8" stroke="var(--texto-2)" stroke-width="1.2"/><circle cx="12" cy="8" r="6" fill="var(--nudo)"/></svg><span><strong>Filled knot: firm.</strong> The sum appears with knotted cords.</span></li>
+      <li><svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><line x1="0" y1="8" x2="24" y2="8" stroke="var(--texto-2)" stroke-width="1.2"/><circle cx="12" cy="8" r="5.2" fill="var(--fondo-nudo)" stroke="var(--nudo)" stroke-width="1.6"/></svg><span><strong>Hollow knot: possible.</strong> The sum would appear if the knotless cords had the right value.</span></li>
+      <li><svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><line x1="0" y1="8" x2="24" y2="8" stroke="var(--texto-2)" stroke-width="1.2"/><line x1="12" y1="4.4" x2="12" y2="11.6" stroke="var(--texto-2)" stroke-width="1.2"/></svg><span><strong>Just the mark:</strong> the sum does not appear.</span></li>
+    </ul>
+    <p>When you open a result, “Why they are alike” follows the order Rojas asked for: first the position (groups and spaces), then the values and last the color, as a pattern. “Side by side” shows the cords of both khipus, one column per sum.</p>
+    <p><strong>The similarity network</strong> links the 519 khipus (the 448 and the 71) by their similarity, in families. It is exploratory: its families mix places and do not change the ranking or the top 5.</p>
+  </section>
+
+  <section id="en-4">
+    <h2><span class="n">4</span>The probability that chance matches it</h2>
+    <p>It answers the question “is this similarity more than luck?”. It only exists when the input is <strong>the whole model</strong>. With any other input, PiBot shows “—”: similarity alone proves nothing, because in long khipus with round numbers the sums often appear by chance.</p>
+    <p><strong>How it is computed.</strong> A Python program measures how close each khipu comes to the model with a score that joins three tests (CB-01 in the code): the long chain (the 6 blocks in order), the short chain (the 3 State blocks or the 3 community blocks, in order) and the spaces between groups (whether the cuts between blocks fall where the khipu has spaces between groups). The three are joined with the Cauchy method. Then it shuffles the cords of the khipu between 2,000 and 20,000 times: it moves its values between cords at random and leaves the knotless cords, the colors and the groups in place. The probability is the share of shuffles that, by that score, resemble the model as much as the real khipu or more. The browser does not recompute it: it reads it already computed.</p>
+    <p class="doc-ejemplo"><strong>How to read “1 in 570”.</strong> For candidate 1, PiBot says “0.18% · 1 in 570”: out of every 570 shuffles, 1 resembles the model as much as the real khipu or more. The smaller it is, the rarer by chance.</p>
+    <p><strong>It is not the probability that it is the Huánuco khipu.</strong></p>
+    <p>For 15 challenge khipus, chance matches them less than once in 100; in 2,000 shuffled corpora there were never more than 8. For each of them, PiBot says which of the three tests makes it rare.</p>
+  </section>
+
+  <section id="en-5">
+    <h2><span class="n">5</span>How the five candidates were chosen</h2>
+    <p><strong>First, a filter.</strong> Since 448 khipus were tested at once, each p-value is adjusted for it (q-value, Benjamini–Hochberg method). To be a candidate, the q-value must be below 0.20. 10 khipus pass; among them, up to 2 are expected to be false alarms.</p>
+    <p><strong>Then, a criterion.</strong> Among those 10, it averages four parts, each from 0 to 1: the signal (its rank by p-value), the specificity (against 50 fake lists with the same shape as the model and other figures), the blocks of the chain it repeats, and the spaces between groups or color changes. The top five are the top 5. The criterion was written after seeing the order by p-value and before knowing which five it would give; it is dated in the pre-registration.</p>
+    <p><strong>They are not the five most similar.</strong> High similarity is common in long khipus: 129 khipus of the corpus repeat the 6 blocks of the model. And several of the first by p-value repeat no block at all: their signal is the order of the values, not the chain.</p>
+    <p><strong>The five stay “to review”.</strong> None reaches strong evidence, and none beats the 50 fake lists: they resemble the shape of the account (chains of sums in order), not the exact Huánuco numbers. The 5th and 6th of the criterion almost tie (0.644 and 0.641 out of 1); the 6th and the rest can be opened in PiBot with the same evidence.</p>
+    <p><strong>A mention, outside the list: rank 16 by p-value.</strong> It misses the filter narrowly (q = 0.285), but it has the highest criterion score in the corpus (0.98), its 6 blocks appear and it beats 49 of the 50 fake lists. Against it: it comes from the Inkawasi archive (Cañete), studied as storehouse and tax accounting (Urton and Chu, 2015, 2019), a different genre from the model’s. It is noted for the museum, outside the list: the top 5 is decided by the rule written beforehand.</p>
+  </section>
+
+  <section id="en-6">
+    <h2><span class="n">6</span>How it was validated</h2>
+    <p><strong>With planted khipus.</strong> We hid the model, with 20% of its cords damaged, in khipus that were not used to choose the method, and counted how often it landed among the top 5:</p>
+    <ul>
+      <li><strong>Before looking at the corpus,</strong> with the validation rule: 63 times out of 100, competing with shuffled khipus.</li>
+      <li><strong>Afterwards</strong> (statistical review of November 28), with the rule applied to the corpus: 71 out of 100 against shuffled khipus and 39 against the real khipus of the corpus. A shuffled khipu lacks the order of its own that a real one has: it is an easier rival.</li>
+    </ul>
+    <p>The goal was 80 out of 100: it is not met, and we say so. The published programs (khipu-null and K-CAT) reach between 2 and 20 out of 100 in the same trials.</p>
+    <p><strong>False alarms.</strong> In 2,000 shuffled copies of the corpus itself, the method flags 2 out of 100 khipus by mistake where 5 are allowed.</p>
+    <p><strong>Dated rules.</strong> The rules of the method and of the validation were written down, with a date, before looking at the corpus (the pre-registration); what was written afterwards is marked as later.</p>
+    <p><strong>The browser gives the same as Python</strong> in the 223 test cases of the search and in the 448 records.</p>
+  </section>
+
+  <section id="en-7">
+    <h2><span class="n">7</span>Data, sources and credits</h2>
+    <ul>
+      <li><strong>The challenge corpus:</strong> the organizers’ selection from the Open Khipu Repository 2.1.0 (MIT license; <a href="https://doi.org/10.5281/zenodo.18025748">doi.org/10.5281/zenodo.18025748</a>), with 600 khipus. PiBot uses the 448 with at least 10 cords with a value. No external data changed the main ranking: the answer comes from the official corpus only.</li>
+      <li><strong>The Khipu Field Guide 2026</strong> (Khosla): the 71 external khipus come from its khipus that the challenge does not include.</li>
+      <li><strong>The model:</strong> Alejo Rojas (2026), the record of the Huánuco model and the presentation “Quipu Huánuco” (hackatonquipu.com).</li>
+      <li><strong>The event talks.</strong> Alejo Rojas (November 27 and 28, 2026) asked us to look first at position, then at value and last at color, and not to think in absolute values. Dhavit Prem (talk and mentoring session of November 28) gave us the idea: the yupana computes and the khipu keeps; and he asked us for a tool for the archaeologist that accepts a new khipu and thinks of plausibility, not exactness. From Martti Pärssinen (November 28) we took three points: knotless cords, the order in tribute accounts and approximate figures.</li>
+      <li><strong>The museum photos,</strong> of 126 khipus: Ethnologisches Museum Berlin and Linden-Museum Stuttgart (via the Deutsche Digitale Bibliothek), Världskulturmuseet in Gothenburg (via Europeana) and The Cleveland Museum of Art; from the Smithsonian, only the link to its record. Each photo carries its credit, its license and the link to the museum record. They are only for looking at the piece.</li>
+      <li><strong>The typeface:</strong> Proxima Nova (Mark Simonson Studio), with a purchased license.</li>
+    </ul>
+  </section>
+
+  <section id="en-8">
+    <h2><span class="n">8</span>What is still open</h2>
+    <ul>
+      <li><strong>None of the five reaches strong evidence,</strong> and the similarity is not exclusive to Huánuco: with 50 invented lists of the same shape and other figures, the similarity is just as good.</li>
+      <li><strong>A third of the cords of the corpus have no knots</strong> (12,628 of 37,526), and that decides a lot: if they were read as zero, the top 5 would be different.</li>
+      <li><strong>The ideal format of the record does not appear in the corpus,</strong> not at another scale nor with other lengths. It is a planning khipu, as Rojas said.</li>
+      <li><strong>The pieces still have to be examined in the museum,</strong> with specialists, starting with the cords each candidate asks to check.</li>
+      <li><strong>PiBot does not compute the probability for a pasted khipu:</strong> only the Huánuco model has the shuffle test.</li>
+      <li><strong>The method has not been tested on a real case with a known answer.</strong></li>
+    </ul>
+  </section>
+
+  <section id="en-9">
+    <h2><span class="n">9</span>Code, license and use of AI</h2>
+    <p><strong>Code and license.</strong> The code of PiBot and of the method is in its public repository, <a href="https://github.com/PedroCasaverde/pibot-khipus">github.com/PedroCasaverde/pibot-khipus</a>, under the MIT license. The license covers our code and our texts. It does not cover the challenge data, which are not included or redistributed, nor third-party code, which keeps its own license, nor the museum photos or the Proxima Nova typeface, which are not included either.</p>
+    <h3>Use of artificial intelligence</h3>
+    <p><strong>No numerical result comes from an AI.</strong> All of them come from the code in the repository and can be reproduced. <strong>The team (Pedro Casaverde and Gianina Alvarez) set the approach and reviewed and decided every step; AI supported the code and the texts.</strong></p>
+    <div class="doc-ia">
+      <h4>Claude (Anthropic), in Claude Code, with Claude Opus 5.5 and Claude Sonnet 5.5</h4>
+      <dl>
+        <dt>What it was used for</dt>
+        <dd>Support in writing and reviewing the code, the tests and the analysis scripts, always reviewed by the team; organizing the work in stages; researching the literature; building the catalog of ideas; drafting the documents (the README, the “Use of the corpus”, the pitch script, the evidence sheets, the texts of PiBot and this page). Several sessions worked in parallel, each in its own copy of the repository.</dd>
+        <dt>How it was checked</dt>
+        <dd>Each test has trials with known answers (the first is the model record) and was calibrated with planted khipus before looking at the corpus. Each stage had a review in another AI session, which saw only the code and the description of the idea, not the results, and a “mock jury” that read the documents against the source tables. Its findings are corrected or noted. The sentences of the evidence sheets and of PiBot are templates filled with numbers already computed. PiBot comes with two tests that compare what it computes in the browser with Python (<code>demo/probar_pibot.js</code> and <code>demo/probar_comparar.js</code>).</dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>Codex (OpenAI)</h4>
+      <dl>
+        <dt>What it was used for</dt>
+        <dd>Point audits of the method and the numbers, and design proposals for PiBot (the challenge answer with the honorable mention, “Review a stretch”, the “Why they are alike” panel and the network).</dd>
+        <dt>How it was checked</dt>
+        <dd>Every finding and proposal was checked against the code and the data before applying it. Its audit removed from PiBot a figure that was not a valid probability.</dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>Claude Haiku 4.5 on Amazon Bedrock</h4>
+      <dl>
+        <dt>What it was used for</dt>
+        <dd>Sorting into categories and quantities the 72 recitations of <i>Textos andinos</i> already extracted (colonial lists to compare with).</dd>
+        <dt>How it was checked</dt>
+        <dd>Structured output, automatic validation of the sums and correction where it failed; the raw answers were kept. <strong>It was never used for scoring.</strong></dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>Claude Haiku 4.5 on Amazon Bedrock (tried and not adopted)</h4>
+      <dl>
+        <dt>What it was used for</dt>
+        <dd>Drafting the text for archaeologists of a candidate’s evidence sheet.</dd>
+        <dt>How it was checked</dt>
+        <dd>2 of 2 texts misread the evidence (for example, they said the khipu “beats 50 fake lists”, when it is the other way around). It is not used.</dd>
+      </dl>
+    </div>
+    <div class="doc-ia">
+      <h4>AssemblyAI</h4>
+      <dl>
+        <dt>What it was used for</dt>
+        <dd>Transcribing the recordings of the event (the talks by Alejo Rojas of November 27 and 28, those by Martti Pärssinen and Dhavit Prem of November 28, and the mentoring session of November 28) to take notes with minutes.</dd>
+        <dt>How it was checked</dt>
+        <dd>The notes cite the minute. Those of the talks by Rojas of November 27 and by Pärssinen were compared with the official slides.</dd>
+      </dl>
+    </div>
+    <p>The AI did not decide which khipu is a candidate: a criterion written in the pre-registration decides it, and what could not be checked is said. The full statement, with what was prepared before the start, is in the repository’s README (section 6).</p>
+  </section>
+
+  </div>
+</article>
+
+<p class="doc-abajo"><a class="yp-volver" href="index.html" data-volver><span lang="es">‹ Volver a PiBot</span><span lang="en">‹ Back to PiBot</span></a></p>
+</main>
+</div>
+<footer class="pibot-pie">
+  <p><span lang="es">PiBot · comparador de khipus · Hackatón Global del Quipu 2026</span><span lang="en">PiBot · khipu comparator · Global Quipu Hackathon 2026</span></p>
+  <p class="chico"><span lang="es">Datos: corpus oficial del reto · Khipu Field Guide (Khosla, 2026) · fotos de museos con su crédito</span><span lang="en">Data: official challenge corpus · Khipu Field Guide (Khosla, 2026) · museum photos with their credits</span></p>
+</footer>
+<script>
+  // ES / EN: cambia el idioma de la página, lo guarda para PiBot ('pibot-lang') y lo deja en la dirección (?lang=en).
+  (function () {
+    'use strict';
+    var TITULO = { es: 'PiBot · documentación', en: 'PiBot · documentation' };
+    function poner(l, guardarlo) {
+      l = l === 'en' ? 'en' : 'es';
+      var sufijo = l === 'en' ? '?lang=en' : '', i;
+      document.documentElement.lang = l;
+      document.title = TITULO[l];
+      var botones = document.querySelectorAll('[data-lang]');
+      for (i = 0; i < botones.length; i++) botones[i].setAttribute('aria-pressed', String(botones[i].getAttribute('data-lang') === l));
+      var volver = document.querySelectorAll('[data-volver]');
+      for (i = 0; i < volver.length; i++) volver[i].setAttribute('href', 'index.html' + sufijo);
+      var doc = document.querySelectorAll('[data-doc]');
+      for (i = 0; i < doc.length; i++) doc[i].setAttribute('href', 'documentacion.html' + sufijo);
+      if (!guardarlo) return;
+      try { localStorage.setItem('pibot-lang', l); } catch (e) { /* sin almacenamiento */ }
+      try {
+        var u = new URL(location.href);
+        if (l === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+        history.replaceState(null, '', u.href);
+      } catch (e) { /* sin history (p. ej., algunos file://): no hace falta */ }
+    }
+    poner(document.documentElement.lang, false);
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-lang]') : null;
+      if (b) poner(b.getAttribute('data-lang'), true);
+    });
+  })();
+</script>
+</body>
+</html>

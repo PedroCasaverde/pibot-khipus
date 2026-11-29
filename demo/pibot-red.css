@@ -1,0 +1,210 @@
+/* PiBot · Red de parecidos (pibot-red.js). Los colores y la fuente de pibot.css; los 8 tonos de las familias son los
+   oscuros de la skill dataviz, validados sobre --fondo (van como atributo desde pibot-red.js). Líneas finas, pocas
+   palabras, y lo que no está elegido se atenúa en vez de cambiar de color. Funciona de 390 px (celular, con el dedo) a
+   1600 px; nada se sale del ancho de la página. La pantalla completa ocupa la ventana (100dvh). */
+.yr-modo { margin-right: 12px; }
+.yr-red { margin-top: 6px; min-width: 0; }
+.yr-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 4px 0 10px; color: var(--texto-2); font-size: .88rem; }
+.yr-filtros label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.yr-filtros select { background: var(--panel); border: 1px solid var(--linea); border-radius: 6px; color: var(--texto); padding: 4px 8px; max-width: 15em; min-width: 0; font: inherit; font-size: .88rem; }
+.yr-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
+.yr-caja { position: relative; min-width: 0; border: 1px solid var(--linea); border-radius: 8px; overflow: hidden; }
+.yr-ley { color: var(--texto-2); font-size: .82rem; margin: 8px 0 0; overflow-wrap: anywhere; }
+.yr-ley-caja .yr-ley { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.yr-ley-caja .yr-ley span { white-space: nowrap; }
+.yr-ley-caja .yp-ayuda { margin-top: 6px; }
+
+/* los botones de zoom, siempre a la vista sobre el mapa; el de pantalla completa, arriba a la izquierda */
+.yr-zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 1; }
+.yr-zoom button { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; background: var(--fondo); border: 1px solid var(--linea); border-radius: 50%; color: var(--texto); cursor: pointer; font-size: 1.05rem; line-height: 1; }
+.yr-zoom button:hover { border-color: var(--texto-2); }
+.yr-ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.yr-ico circle { fill: currentColor; stroke: none; }
+.yr-completa { position: absolute; top: 8px; left: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 11px; background: var(--fondo); font-size: .88rem; }
+
+/* el mapa */
+.yr-mapa { display: block; width: 100%; height: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.yr-mapa.mueve { cursor: grabbing; }
+/* Lo elegido (familia, región, sitio o museo) va pleno con sus líneas internas; lo demás, atenuado al 22 % para que se
+   siga viendo el contexto. El cursor suma a los vecinos del khipu señalado, sin apagar lo elegido. */
+.yr-e { stroke: var(--texto-2); stroke-width: .7; opacity: .2; vector-effect: non-scaling-stroke; }
+.yr-e.fam { opacity: .55; }
+.yr-e.tenue { opacity: .05; }
+.yr-n { stroke: var(--fondo); stroke-width: 1.2; cursor: pointer; vector-effect: non-scaling-stroke; }
+.yr-n.ext { stroke: var(--texto); stroke-width: 1.3; stroke-dasharray: 2.2 1.8; }
+.yr-n.tenue { opacity: .22; }
+.yr-mapa.foco:not(.sel) .yr-n:not(.on) { opacity: .22; }
+.yr-mapa.foco .yr-e:not(.on):not(.fam) { opacity: .04; }
+.yr-mapa.foco .yr-e.on { opacity: .95; stroke: var(--texto); stroke-width: 1.5; }
+.yr-mapa .yr-n.on { opacity: 1; }
+.yr-anillo { fill: none; stroke: var(--texto); stroke-width: 2.2; pointer-events: none; vector-effect: non-scaling-stroke; }
+.yr-tu, .yr-fl { font-family: var(--fuente); paint-order: stroke; stroke: var(--fondo); stroke-linejoin: round; pointer-events: none; }
+.yr-tu { font-size: 14px; fill: var(--texto); stroke-width: 4px; }
+.yr-num { pointer-events: none; }
+.yr-num circle { fill: var(--texto); stroke: var(--fondo); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.yr-num text { font: 700 12px var(--fuente); fill: var(--fondo); }
+.yr-fl { font-size: 24px; font-weight: 700; fill: var(--texto); opacity: .8; stroke-width: 6px; pointer-events: auto; cursor: pointer; }
+.yr-fl.tenue, .yr-tu.tenue, .yr-num.tenue, .yr-anillo.tenue { opacity: .25; }
+.yr-mapa.foco:not(.sel) .yr-fl, .yr-mapa.foco:not(.sel) .yr-tu, .yr-mapa.foco:not(.sel) .yr-num { opacity: .3; }
+
+/* la ficha chica (junto al cursor; al tocar, con su botón) */
+.yr-ficha { position: absolute; z-index: 2; width: 238px; max-width: calc(100% - 12px); pointer-events: none; background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; padding: 10px 12px; font-size: .85rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.yr-ficha.tactil { pointer-events: auto; }
+.yr-ficha p { margin: 0 0 3px; }
+.yr-f-c b { font-weight: 600; }
+.yr-f-m { color: var(--texto-2); font-size: .8rem; }
+.yr-f-m i, .yr-fam-t i, .yr-chip i, .yr-fams i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.yr-f-p { margin: 4px 0 !important; }
+.yr-f-p b { font-weight: 600; font-size: 1rem; }
+.yr-mini { display: block; background: var(--papel); border-radius: 4px; margin: 6px 0 4px; max-width: 214px; }
+.yr-mini svg { display: block; width: 100%; height: auto; }
+.yr-abrir { margin-top: 6px; padding: 8px 16px; }
+
+/* el panel de las familias */
+.yr-panel h3 { display: flex; align-items: center; gap: 8px; }
+.yr-fams { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.yr-fams button { display: inline-flex; align-items: center; gap: 2px; background: none; border: 1px solid var(--linea); border-radius: 999px; padding: 3px 10px 3px 8px; color: var(--texto); cursor: pointer; font-size: .82rem; min-height: 28px; }
+.yr-fams button small { color: var(--texto-2); margin-left: 5px; font-size: .75rem; }
+.yr-fams button[aria-pressed="true"] { border-color: var(--texto); box-shadow: inset 0 0 0 1px var(--texto); }
+.yr-fams i { margin-right: 5px; }
+.yr-fam { border-top: 1px solid var(--linea); padding-top: 12px; }
+.yr-fam p { margin: 0 0 6px; }
+.yr-fam-t { font-weight: 600; font-size: 1.05rem; }
+.yr-fam-n { font-size: .95rem; }
+.yr-fam .yp-sec { margin-top: 6px; }
+.yr-chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 22px 0 8px 4px; color: var(--texto-2); font-size: .9rem; vertical-align: middle; }
+.yr-chip .yp-link { margin-left: 8px; }
+
+/* en el detalle: una sola entrada a la red, al pie de «Khipus parecidos» (le gana a `.yp-parec button` de pibot.css) */
+.yr-rel { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.yp-parec .yr-rel-b { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 8px 14px; border: 1px solid var(--linea); border-radius: 999px; text-align: center; color: var(--texto); }
+.yp-parec .yr-rel-b:hover { border-color: var(--texto-2); }
+.yr-rel .yp-nota { font-size: .78rem; margin: 8px 0 0; }
+
+/* ---------- la pantalla completa: barra arriba, mapa y, al lado (debajo en el celular), la ficha del elegido ---------- */
+html.yr-pc-on, html.yr-pc-on body { overflow: hidden; }
+.yr-pc { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; height: 100dvh; background: var(--fondo); color: var(--texto); }
+.yr-pc.entra { animation: yr-entra .2s ease-out; }
+@keyframes yr-entra { from { opacity: 0; } to { opacity: 1; } }  /* solo el fundido: un scale movería las medidas del mapa */
+.yr-pc-barra { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--linea); min-width: 0; }
+.yr-pc-volver { flex: none; white-space: nowrap; }
+.yr-pc-busca { position: relative; flex: 0 1 400px; min-width: 0; }
+.yr-pc-busca input { width: 100%; background: var(--panel); border: 1px solid var(--linea); border-radius: 999px; padding: 8px 16px; color: var(--texto); font-size: .95rem; }
+.yr-pc-busca input::placeholder { color: var(--texto-2); }
+.yr-pc-busca input:focus { outline: none; border-color: var(--texto-2); box-shadow: 0 0 0 1px var(--texto-2); }
+.yr-pc-sug { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; list-style: none; margin: 0; padding: 0; max-height: min(430px, 60vh); overflow: auto; background: var(--panel); border: 1px solid var(--linea); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+.yr-pc-sug li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding: 9px 14px; border-bottom: 1px solid var(--linea); cursor: pointer; }
+.yr-pc-sug li:last-child { border-bottom: 0; }
+.yr-pc-sug li[aria-selected="true"], .yr-pc-sug li[data-i]:hover { background: #243139; }
+.yr-pc-sug span { color: var(--texto-2); font-size: .85rem; }
+.yr-pc-sug .nada { cursor: default; color: var(--texto-2); }
+.yr-pc-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+.yr-pc-caja { position: relative; min-width: 0; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.yr-pc-caja.mueve, .yr-pc-caja.arrastra { cursor: grabbing; }
+.yr-pc-caja:focus { outline: none; }
+.yr-pc-caja:focus-visible { box-shadow: inset 0 0 0 2px var(--texto-2); }
+.yr-pc-caja .yr-mapa { position: absolute; inset: 0; width: 100%; height: 100%; cursor: inherit; }
+.yr-pc-caja .yr-zoom { top: auto; bottom: 12px; right: 12px; flex-direction: column; }  /* en columna, abajo: no tapa códigos */
+/* La leyenda dibujada: cada símbolo como en el mapa y unas pocas palabras. En la pantalla completa va abajo a la
+   izquierda, encima del mapa y siempre a la vista (se pliega con «Cómo leer el mapa»; en el celular empieza plegada). */
+.yr-lv-i { display: inline-flex; align-items: center; gap: 8px; }
+.yr-lv-s { flex: none; color: var(--texto); }
+.yr-lv-n { font: 700 11px var(--fuente); fill: var(--fondo); }
+.yr-pc-lv { position: absolute; left: 12px; bottom: 12px; z-index: 1; max-width: calc(100% - 84px); max-height: calc(100% - 24px); overflow: auto;
+  background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; padding: 6px 14px; color: var(--texto-2); font-size: .85rem;
+  cursor: auto; touch-action: auto; user-select: text; -webkit-user-select: text; }
+.yr-pc-lv summary { cursor: pointer; color: var(--texto); font-weight: 600; padding: 4px 0; }
+.yr-pc-lv[open] summary { margin-bottom: 6px; }
+.yr-pc-lv .yr-lv { display: grid; grid-template-columns: repeat(2, max-content); gap: 7px 24px; padding-bottom: 6px; }
+.yr-pc-et { position: absolute; z-index: 2; pointer-events: none; max-width: 260px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 6px; padding: 6px 10px; font-size: .85rem; line-height: 1.35; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.yr-pc-et b { font-weight: 600; }
+.yr-pc-et span { color: var(--texto-2); }
+.yr-pc-ficha { min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--panel); border-left: 1px solid var(--linea); padding: 16px 18px 22px; }
+.yr-pc-ficha:focus { outline: none; }
+.yr-pc-ficha p { margin: 0 0 3px; }
+.yr-pc-ficha h3 { margin: 18px 0 4px; font-size: .78rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--texto-2); }
+.yr-pc-ficha > h3:first-child { margin-top: 0; }
+.yr-pc-ficha .yp-nota { font-size: .8rem; margin: 0 0 6px; }
+.yr-pc-ficha .yr-pc-pista { margin: 0 0 12px; }
+.yr-pc-ley { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; color: var(--texto-2); font-size: .85rem; }
+.yr-pc-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.yr-pc-ficha .yr-pc-c { font-size: 1.2rem; margin: 2px 0 4px; overflow-wrap: anywhere; }
+.yr-pc-c b { font-weight: 700; }
+.yr-pc-x { flex: none; width: 32px; height: 32px; margin: -2px -6px 0 0; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 50%; background: none; color: var(--texto-2); font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.yr-pc-x:hover { border-color: var(--linea); color: var(--texto); }
+.yr-pc-ficha .yr-pc-tags { margin: 0 0 6px; }
+.yr-pc-tags .yp-tag:first-child { margin-left: 0; }
+.yr-pc-acc { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.yr-pc-acc button { flex: 1 1 auto; }
+.yr-pc-acc .yp-prim { padding: 10px 22px; font-size: 1rem; }
+.yr-saltos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 4px; }
+.yr-saltos .yp-orden { margin: 0; }
+.yr-saltos .yp-orden button { padding: 4px 14px; }
+.yr-cuenta { color: var(--texto-2); font-size: .85rem; }
+.yr-pc-lista { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 1px; }
+.yr-pc-lista button { width: 100%; display: flex; align-items: center; background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 8px; color: var(--texto); cursor: pointer; text-align: left; font-size: .92rem; }
+.yr-pc-lista button:hover, .yr-pc-lista button:focus-visible { border-color: var(--linea); }
+.yr-pc-lista b { font-weight: 600; }
+.yr-pc-lista .s { margin-left: auto; padding-left: 10px; font-weight: 600; }
+.yr-pc-lista i, .yr-pc-sug i { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+.yr-rango { flex: none; width: 1.7em; color: var(--texto-2); font-size: .82rem; }
+.yr-ligado { margin-left: 8px; color: var(--texto-2); font-weight: 700; }
+
+/* El mapa de la pantalla completa: lo elegido a color pleno con sus vecinos (a 2 y 3 saltos, algo más tenues) y las
+   líneas entre ellos; lo demás, al 12 %. El cursor suma a los vecinos del khipu señalado. */
+.yr-pc .yr-fl { pointer-events: none; }
+.yr-pc .elegido .yr-n { opacity: .12; }
+.yr-pc .elegido .yr-n.s3 { opacity: .5; }
+.yr-pc .elegido .yr-n.s2 { opacity: .75; }
+.yr-pc .elegido .yr-n.s1 { opacity: 1; }
+.yr-pc .yr-mapa .yr-n.on { opacity: 1; }
+.yr-pc .elegido .yr-e { opacity: .035; }
+.yr-pc .elegido .yr-e.dentro { opacity: .3; }
+.yr-pc .elegido .yr-e.dir { opacity: .9; stroke: var(--texto); stroke-width: 1.4; }
+.yr-pc .elegido .yr-e.on { opacity: .95; stroke: var(--texto); stroke-width: 1.4; }
+.yr-pc .elegido .yr-fl, .yr-pc .yr-num.lejos, .yr-pc .yr-anillo.lejos, .yr-pc .yr-tu.lejos { opacity: .25; }
+.yr-sel { fill: none; stroke: var(--texto); stroke-width: 2.6; vector-effect: non-scaling-stroke; pointer-events: none; }
+.yr-et { font-family: var(--fuente); fill: var(--texto); paint-order: stroke; stroke: var(--fondo); stroke-linejoin: round; pointer-events: none; }
+.yr-et.yo { font-weight: 700; }
+
+/* tablet y celular: el panel de la familia va debajo del mapa; botones más grandes para el dedo */
+@media (max-width: 900px) {
+  .yr-cuerpo { grid-template-columns: minmax(0, 1fr); }
+}
+/* pantalla completa en el celular de pie (y en ventanas angostas): la ficha va debajo, con su propio desplazamiento */
+@media (max-width: 699.98px), (max-width: 899.98px) and (orientation: portrait) {
+  .yr-pc-cuerpo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .yr-pc-ficha { border-left: 0; border-top: 1px solid var(--linea); max-height: 46vh; max-height: 46dvh; padding: 12px 16px 16px; }
+  .yr-pc-barra { gap: 8px; padding: 8px 12px; }
+  .yr-pc-busca { flex: 1 1 auto; }
+  .yr-pc-a, .yr-pc-larga { display: none; }
+  .yr-pc-ley { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 4px; }
+  .yr-pc-ficha .yr-pc-pista { margin-bottom: 8px; }
+  .yr-pc-lv { left: 8px; bottom: 8px; max-width: calc(100% - 72px); }
+  .yr-pc-lv .yr-lv { grid-template-columns: minmax(0, 1fr); }  /* una columna, y el texto largo se parte */
+}
+@media (max-width: 640px) {
+  .yr-filtros { gap: 8px 12px; }
+  .yr-filtros label { flex: 1 1 100%; justify-content: space-between; }
+  .yr-filtros select { flex: 1 1 auto; max-width: 70%; }
+  .yr-ley, .yr-pc-ficha .yp-nota, .yr-pc-ley, .yr-cuenta, .yr-rel .yp-nota { font-size: .875rem; }   /* 14 px como mínimo en el celular */
+}
+/* Pantallas táctiles (celular y tablet): área de toque de 44 px como mínimo, como el resto de PiBot */
+@media (pointer: coarse), (max-width: 640px) {
+  .yr-zoom button { width: 44px; height: 44px; }
+  .yr-fams button { min-height: 44px; padding: 6px 12px 6px 10px; }
+  .yr-completa, .yr-pc-busca input, .yr-pc-sug li, .yr-pc-lista button { min-height: 44px; }
+  .yr-pc-x { width: 44px; height: 44px; margin: -8px -10px 0 0; }
+  .yr-saltos .yp-orden button { min-width: 44px; min-height: 44px; }
+  .yr-pc-lv summary { padding: 12px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr-pc.entra { animation: none; }
+}
+
+/* El pie de página de PiBot (está en index.html, en los dos idiomas): letra chica, color secundario, centrado. Se ve
+   solo el idioma de la página (pintar() de pibot.js pone el atributo lang de <html>). */
+.pibot-pie { text-align: center; color: var(--texto-2); font-size: .8rem; padding: 26px 16px 34px; border-top: 1px solid var(--linea); }
+.pibot-pie p { margin: 0 0 4px; }
+.pibot-pie .chico { font-size: .72rem; }
+html:not([lang="en"]) .pibot-pie [lang="en"], html[lang="en"] .pibot-pie [lang="es"] { display: none; }

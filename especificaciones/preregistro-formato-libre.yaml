@@ -1,0 +1,141 @@
+# Preregistro de VF-02 «formato local con largos libres» (Hackatón Global del Quipu 2026)
+#
+# Qué es: las reglas de una segunda búsqueda EXPLORATORIA y POSTERIOR del formato local, fijadas y guardadas en git ANTES de
+# calcular nada de VF-02 con quipus reales (ni el corpus, ni los plantados, ni los controles, que usan quipus reales como
+# anfitriones). Solo se probó el código con quipus sintéticos y la ficha.
+#
+# Por qué existe: VF-01 (especificaciones/preregistro-variantes-formato.yaml; etapas/registros/VF01.md) exige que los seis
+# tramos tengan 4, 2, 1, 4, 1 y 3 cuerdas (±1). Su propio registro (§7 y §10) dice que eso deja fuera las variantes que
+# cambian el número de cuerdas por categoría, como los quipus de ejecución que describió Alejo Rojas el 28-nov. VF-02 quita
+# ese filtro: busca 6 grupos seguidos (o 6 rachas de dos colores alternados) de CUALQUIER tamaño, en el orden fijo de las
+# categorías, con totales en la proporción 360 : 440 : 240 : 180 : 40 : 120 a cualquier escala. El usuario la aprobó el
+# 28-nov a las 15:45 («si ayuda, sí»).
+#
+# Qué NO cambia: CB-01, el ranking oficial, el top 5 oficial, `preregistro.yaml` y VF-01 (su código y sus resultados).
+version: 1
+fecha: "2026-11-28"
+hora_lima: "17:00"
+escrito_por: "sesión de master (tarea aprobada por el usuario el 28-nov, 15:45)"
+posterior_a_los_resultados: true
+segunda_busqueda_del_formato: true                 # la primera es VF-01; se corrige por las dos (ver §5)
+motivo: "VF-01 solo ve variantes con los mismos largos (±1); Rojas espera variantes del sistema, no copias"
+fuentes:
+  - etapas/registros/VF01.md (§7, §8 y §10)
+  - especificaciones/preregistro-variantes-formato.yaml
+  - etapas/registros/charla-20261128-rojas-preguntas.md
+  - recursos/huanuco-QU10001.csv
+
+# ---------------------------------------------------------------------------------------------------------
+# 1. El formato que se busca
+# ---------------------------------------------------------------------------------------------------------
+formato_local:
+  categorias: [extractores, tejedores, pastores, productores, cazadores, artesanos]   # orden fijo (Rojas, 13:23)
+  totales: [360, 440, 240, 180, 40, 120]           # solo cuentan sus proporciones
+  largos: "libres: cualquier número de cuerdas por tramo (1 o más)"
+
+# ---------------------------------------------------------------------------------------------------------
+# 2. El detector VF-02 (quipu_lab/detectores/formato_libre.py)
+# ---------------------------------------------------------------------------------------------------------
+detector:
+  nombre: formato_libre
+  idea_id: VF-02
+  base: "el mismo núcleo de VF-01 (formato.mejor_segmento_nb), con el filtro de largos apagado y sin el término de motivos"
+  tramos: "las mismas dos lecturas de VF-01: grupos físicos y rachas de color (regla literal)"
+  segmento: "6 tramos seguidos; se prueban todas las posiciones y los dos sentidos"
+  estructura:
+    largos: "sin filtro (tolerancia_largo = 1 000 000)"
+    colores_alternados: "en la lectura por colores, dos colores alternados A B A B A B (A ≠ B, ambos conocidos), como en VF-01"
+  proporciones:
+    total_tramo: "suma de sus cuerdas; si alguna cuerda del tramo no tiene valor, el total FALTA (nunca se pone 0)"
+    piso_log: 0.5
+    min_tramos_con_total: 4
+    D_prop: "desviación típica (ddof = 1) de d_k = ln(t_k) − ln(R_k) en los tramos con total"
+  motivos_internos: "no se usan (usar_motivo = false): con largos libres no hay perfil cuerda por cuerda que comparar, y la revisión de VF-01 mostró que ese término favorece a los grupos homogéneos"
+  puntaje_segmento: "S = −D_prop; 0 = copia perfecta de las proporciones a cualquier escala"
+  puntaje_quipu: "T = el mejor S entre las dos lecturas, los dos sentidos y todas las posiciones"
+  sin_segmento: -10.0
+  evaluable: "al menos 6 tramos en alguna de las dos lecturas; si no, p = 1"
+
+# ---------------------------------------------------------------------------------------------------------
+# 3. Nulos (la búsqueda completa se repite en cada barajada)
+# ---------------------------------------------------------------------------------------------------------
+nulos:
+  i_valores:
+    nombre: barajar_valores_vacios_fijos           # N1-01, como VF-01
+    pone_a_prueba: "las proporciones, dada la estructura"
+  ii_estructura:
+    nombre: barajar_largos_de_tramo                # como VF-01
+    pone_a_prueba: "dónde caen los cortes, dados los valores"
+  iii_orden:
+    nombre: barajar_orden_de_grupos                # N1-30a: los grupos enteros cambian de lugar con sus cuerdas, valores, vacíos y colores
+    regla: "las rachas de color se recalculan con la regla literal sobre el quipu barajado (la misma de los datos: 0 cortes distintos en las 448 fichas); con menos de 2 grupos cae a N1-01, como en nulos.py"
+    pone_a_prueba: "el ORDEN de los grupos, que es lo que Rojas dijo que es fijo; conserva todo lo que pasa dentro de cada grupo"
+    por_que: "lección de VF-01: un control N1-01 es intercambiable con el nulo (i), y el nulo (i) rompe la homogeneidad de los grupos; el orden de grupos es la referencia justa"
+  calculo_p: "Besag–Clifford por nulo, h = 10, B_max = 10 000 (como VF-01)"
+  h: 10
+  B_max: 10000
+  combinacion: "p_VF02 = máx(p_i, p_ii, p_iii): hay que ganarle a los tres nulos"
+  semilla: 20261128
+  semillas_barajadas: "rutas.semilla_barajada(semilla, '<nulo>|<unidad_id>', b); para las rachas del nulo (ii), '<nulo>-colores|<unidad_id>' (como VF-01)"
+
+# ---------------------------------------------------------------------------------------------------------
+# 4. Validación (ANTES de mirar el ranking del corpus)
+# ---------------------------------------------------------------------------------------------------------
+validacion:
+  plantados:
+    familias:
+      ficha: "la ficha QU10001 completa (26 cuerdas), igual que los plantados de VF-01 (herramientas/vf01.plantar)"
+      libre: >-
+        la ficha con la parte local REEMPLAZADA por una variante: cada categoría k tiene L_k cuerdas, L_k al azar entre 1 y 6;
+        su total es R_k × escala y se reparte entre sus cuerdas con pesos al azar entre 0,25 y 1 (valores redondeados,
+        mínimo 1). Las cuerdas 1–6 y 22–26 van como en la ficha, × escala.
+    variantes:
+      colores: "un solo grupo para la parte local, con las categorías en dos colores alternados (AB, W, AB, W, AB, W), como la ficha; las cuerdas 1–6 en su propio grupo"
+      grupos: "un solo color (W) y cada categoría en su propio grupo; 1–6 en un grupo, 22–24, 25 y 26 en otros"
+    escalas: [1.0, 0.25, 0.5, 2.0, azar]           # azar: log-uniforme en [0,2; 5]
+    dano: [0.0, 0.2]                               # generador principal de plantados.py
+    ensayos_por_celda: 20                          # 2 familias × 2 variantes × 5 escalas × 2 daños × 20 = 800
+    semilla_ensayos: 20261128
+    anfitrion: "un quipu real barajado con N1-01, como VF-01"
+  controles:
+    n101: "las 448 fichas barajadas una vez con N1-01 (como VF-01)"
+    n130a: "las 448 fichas con el orden de sus grupos barajado (N1-30a)"
+  metricas:
+    R5_reales: "puesto de cada plantado entre las 448 fichas reales (sin su anfitrión), ordenadas por −log10 p + 1e-6·T; R@5 con IC de Wilson"
+    R5_barajados: "lo mismo contra los 448 controles N1-01"
+    FPR: "fracción de controles con p ≤ 0,05 (y ≤ 0,01), en los dos juegos de controles"
+    VF01_en_los_mismos: "VF-01 tal como está, en los mismos 800 plantados, ubicado entre las 448 fichas con su p y T de salidas/vf01/corpus_vf01.parquet"
+    CB01_en_los_mismos: "CB-01 tal como está (como en VF-01: N3-01, N0-02 y N1-24, B = 1000), ubicado entre las 448 fichas de la etapa 5"
+  minimo_para_presentar:
+    R5_reales_libre_dano20_escalas_distintas_de_1: 0.50   # familia «libre», las dos variantes juntas, escalas 0,25, 0,5, 2 y azar (n = 160)
+    FPR_005_max: 0.07                                     # en los dos juegos de controles
+    regla: "si falla cualquiera, VF-02 se reporta como «no validado» y su corrida en el corpus NO se presenta como hallazgo"
+  orden: "el veredicto de la validación se escribe primero, con estas reglas, antes de mirar el top 10 del corpus"
+
+# ---------------------------------------------------------------------------------------------------------
+# 5. Corpus, corrección por las dos búsquedas y lectura
+# ---------------------------------------------------------------------------------------------------------
+corpus:
+  fichas: "las 448 fichas de la familia de CB-01 (salidas/etapa5, P0-principal)"
+  correccion_multiple: >-
+    Benjamini–Hochberg sobre las 896 pruebas de las DOS búsquedas del formato juntas (448 p de VF-01, ya calculados en
+    salidas/vf01/corpus_vf01.parquet, y 448 p de VF-02). Ese q («q_conjunto») es el que manda. Se reporta al lado el BH
+    solo de VF-02 (448).
+  umbrales_q: [0.05, 0.20]
+  esperado_por_azar: "la cuenta de p ≤ 0,05 en los dos juegos de controles (no 0,05 × 448)"
+  reporte_por_candidato: "top 10 por −log10 p + 1e-6·T: lectura, sentido, cuerdas, largos, totales y proporciones, bordes, p_i, p_ii, p_iii, q_conjunto"
+  cruces: "con el top 5 oficial, el top 10 de CB-01 y el top 10 de VF-01; procedencia (tabla quipus) solo para describir"
+lectura:
+  - "VF-02 validado y q_conjunto < 0,05: «posible variante del formato local», exploratoria y posterior; no entra al top 5 oficial"
+  - "VF-02 validado y 0,05 ≤ q_conjunto < 0,20: «candidato a variante para revisar»"
+  - "VF-02 validado y ningún q_conjunto < 0,20: «no se encontraron variantes del formato local más allá del azar», con la potencia medida"
+  - "VF-02 no validado: se dice así y solo se describe lo que salió, sin llamarlo hallazgo"
+sensibilidades_preregistradas:                      # fijadas AHORA, antes de correr; se reportan al lado y no cambian la lectura
+  seis_totales: "min_tramos_con_total = 6 (los seis tramos con total conocido)"
+  sin_orden: "p = máx(p_i, p_ii), sin el nulo del orden (la regla de VF-01), para ver cuánto pesa ese nulo"
+honestidad:
+  - "se reporta salga como salga"
+  - "no se cambia ningún parámetro después de ver el corpus; un cambio necesario se anota abajo como desviación, con hora y motivo"
+  - "ningún código de quipu en archivos de git: los resultados con códigos van a salidas/vf02/"
+  - "el script se niega a correr si el preregistro o el código de VF-02 tienen cambios sin commit"
+desviaciones: []

@@ -1,0 +1,76 @@
+# Generada por la etapa 3C a partir de E3-N1-23-bordes-color-v2-calibracion.yaml (variante de 7 grupos de la web).
+tipo: plantados
+ideas:
+- N1-23
+detector:
+  nombre: bordes_color
+  parametros:
+    estadistico: contraste
+plantillas:
+- ficha_QU10001
+- papel_1549
+direccion: ambas
+tolerancia: intervalo
+nulo:
+  nombre: barajar_valores_vacios_fijos
+  modo: fijas
+  B: 1000
+semilla: 20261127
+corpus: oficial
+particion:
+  unidades_por_parte: 400
+ejecucion:
+  donde: local
+  procesos: auto
+  timeout_s: 3000
+experimento: E3C-N1-23-bordes-color-v2-calibracion-web7grupos
+quipus:
+  seleccion: ninguno
+plantados:
+  tipos:
+  - homologo
+  - copia
+  niveles_ruido:
+  - 0.2
+  ensayos: 200
+  por_ensayo: 1
+  escalas:
+  - 0.5
+  - 2.0
+  semilla_ensayos: 20261127
+  p_borde: 0.8
+  p_grupo: 1.0
+  p_une: 0.3
+  plantillas_origen:
+  - ficha_QU10001
+  - papel_1549
+  grupos_ficha: web_7
+  fondo: false
+  controles: 1000
+tamano: minima
+metricas:
+- R@5
+- P@5
+- AP
+- MRR
+- AUC
+- FPR@0.01
+- FPR@0.05
+- FPR@0.10
+- KS_D
+- delta_R@5_base
+- especificidad
+- especificidad_razon
+- R@5_senuelo
+- curva_recuperacion
+- spearman_z_largo
+- bloques_acertados
+- frac_evaluables
+- segundos_por_unidad
+compuerta: ninguna
+notas: 'Etapa 3C: plantados con los 7 grupos físicos de la web oficial (27-nov). En
+  `copia`, los bordes de grupo son los de la web (1–2 | 3–6 | 7–12 | 13–21 | 22–24
+  | 25 | 26); en `homologo`, cada bloque es un grupo propio (p_grupo = 1), que es
+  lo que dice el modelo de 7 grupos. Sin fondo propio: se ordena contra el fondo de
+  la calibración principal (mismo nulo y semilla). No se mezcla con los ensayos fijos
+  de la O1 (otra huella).'

@@ -1,0 +1,159 @@
+# Preregistro de VF-01 «variantes del formato local» (Hackatón Global del Quipu 2026)
+#
+# Qué es: las reglas de una búsqueda EXPLORATORIA y POSTERIOR, fijadas y guardadas en git ANTES de calcular nada de VF-01
+# sobre el corpus real (ni sobre plantados ni controles, que usan quipus reales como anfitriones).
+#
+# Por qué existe: Alejo Rojas, autor del modelo, respondió nuestras preguntas el 28-nov-2026 (13:08–13:28;
+# etapas/registros/charla-20261128-rojas-preguntas.md). Dijo que no hay que esperar un quipu con los valores del modelo,
+# que el desafío es encontrar «las variantes del sistema», que «no deberíamos pensar en valores absolutos», que las
+# 6 categorías locales van siempre en el mismo orden y que el espaciado es el criterio general (6 grupos separados, o dos
+# colores alternados).
+#
+# Qué NO cambia: CB-01, su umbral, el ranking oficial, el top 5 oficial y `preregistro.yaml`. Esta búsqueda se hizo
+# DESPUÉS de ver los resultados oficiales y se reporta aparte, con esa etiqueta.
+version: 1
+fecha: "2026-11-28"
+hora_lima: "14:05"
+escrito_por: "sesión VF-01 (tarea aprobada por el usuario el 28-nov)"
+posterior_a_los_resultados: true
+motivo: "respuesta de Alejo Rojas del 28-nov-2026 (variantes del formato, sin cifras absolutas)"
+fuentes:
+  - etapas/registros/charla-20261128-rojas-preguntas.md
+  - etapas/registros/charla-20261128-rojas.md
+  - recursos/huanuco-QU10001.csv
+  - quipu_lab/plantillas.py (ficha_QU10001, cuerdas 7 a 21)
+  - etapas/registros/revision-estadistica.md (lección: competir contra quipus reales, no solo contra barajados)
+
+# ---------------------------------------------------------------------------------------------------------
+# 1. El formato que se busca (sale de la ficha, cuerdas 7 a 21)
+# ---------------------------------------------------------------------------------------------------------
+formato_local:
+  categorias: [extractores, tejedores, pastores, productores, cazadores, artesanos]   # orden fijo (Rojas, 13:23)
+  largos: [4, 2, 1, 4, 1, 3]                       # cuerdas por categoría
+  cuerdas: [[120, 60, 120, 60], [400, 40], [240], [40, 40, 40, 60], [40], [40, 40, 40]]
+  totales: [360, 440, 240, 180, 40, 120]           # solo cuentan sus proporciones, nunca su valor absoluto
+  parte_estatal: "no entra en el puntaje (opcional; si sobra tiempo se describe, sin puntos)"
+
+# ---------------------------------------------------------------------------------------------------------
+# 2. El detector VF-01 (quipu_lab/detectores/formato.py)
+# ---------------------------------------------------------------------------------------------------------
+detector:
+  nombre: formato_local
+  idea_id: VF-01
+  tramos:                                          # dos lecturas de dónde empieza y termina cada categoría
+    grupos: "grupos físicos del quipu (nulos.segmentos_de_grupo: corte en cada frontera de grupo; una cuerda sin grupo es su propio tramo)"
+    colores: "rachas de color (corte en cada frontera de color de la ficha, regla literal); el color de una racha es el de su primera cuerda con color conocido"
+  segmento: "6 tramos seguidos en el orden de las cuerdas; se prueban todas las posiciones y los dos sentidos de lectura"
+  estructura:
+    tolerancia_largo: 1                            # |L_k − M_k| ≤ 1 en cada uno de los 6 tramos (filtro duro)
+    colores_alternados: "en la lectura por colores, los 6 tramos usan dos colores alternados A B A B A B (A ≠ B, ambos conocidos); da igual cuál va primero"
+  proporciones:
+    total_tramo: "suma de sus cuerdas; si alguna cuerda del tramo no tiene valor, el total FALTA (nunca se pone 0)"
+    piso_log: 0.5                                  # un valor o total de 0 se cuenta como 0,5 para poder sacar el logaritmo
+    min_tramos_con_total: 4                        # con menos de 4 totales conocidos el segmento no se evalúa
+    D_prop: "desviación típica (ddof = 1) de d_k = ln(t_k) − ln(R_k) en los tramos con total; la escala es libre (se resta la media)"
+  motivos_internos:
+    cuando: "solo en los tramos de 2 o más cuerdas cuyo largo es exactamente el del modelo y no tienen vacíos"
+    D_motivo: "raíz de Σ_k Σ_i (e_ki − ē_k)² / Σ_k (M_k − 1), con e_ki = ln(v_ki) − ln(m_ki): el perfil de las cuerdas dentro de cada tramo contra el del modelo (2 a 1, 10 a 1, iguales), sin escala"
+    sin_motivo: 1.0                                # si ningún tramo cumple, D_motivo = 1 (el nivel de valores al azar)
+  puntaje_segmento: "S = −(D_prop + D_motivo); 0 = copia perfecta a cualquier escala"
+  puntaje_quipu: "T = el mejor S entre las dos lecturas, los dos sentidos y todas las posiciones"
+  sin_segmento: -10.0                              # T si no hay ningún segmento que pase la estructura
+  evaluable: "al menos 6 tramos en alguna de las dos lecturas; si no, p = 1"
+
+# ---------------------------------------------------------------------------------------------------------
+# 3. Nulos (la búsqueda completa se repite en cada barajada)
+# ---------------------------------------------------------------------------------------------------------
+nulos:
+  i_valores:
+    nombre: barajar_valores_vacios_fijos            # N1-01: valores permutados entre las cuerdas con valor; vacíos, grupos y colores fijos
+    pone_a_prueba: "las proporciones (dada la estructura del quipu)"
+  ii_estructura:
+    nombre: barajar_largos_de_tramo
+    regla: >-
+      se permutan los largos de los tramos de cada lectura: los tamaños de los grupos (lectura por grupos) y los largos de
+      las rachas de color, con la secuencia de colores de las rachas en su orden (lectura por colores). Los valores y los
+      vacíos se quedan en su cuerda. Las dos lecturas se barajan en la misma barajada.
+    pone_a_prueba: "la estructura (dónde caen los cortes, dados los valores del quipu)"
+  calculo_p: "Besag–Clifford por nulo: se para al llegar a h = 10 barajadas con T ≥ T_real; p = h/b si para, si no (1 + #≥)/(B_max + 1)"
+  h: 10
+  B_max: 10000                                     # p mínimo 1/10001; con m = 448, un solo quipu en el piso da q ≈ 0,045
+  combinacion: "p_VF01 = máx(p_i, p_ii): hay que ganarle a los dos nulos (prueba de intersección-unión, conservadora)"
+  semilla: 20261128
+  semillas_barajadas: "rutas.semilla_barajada(semilla, '<nulo>|<unidad_id>', b)"
+
+# ---------------------------------------------------------------------------------------------------------
+# 4. Validación (ANTES de mirar el ranking del corpus)
+# ---------------------------------------------------------------------------------------------------------
+validacion:
+  plantados:
+    generador: "piezas de quipu_lab/plantados.py (_tramo_copia, estropear, _ensamblar, anfitriones_validos); anfitrión real barajado (N1-01)"
+    tramo: "la ficha QU10001 completa (26 cuerdas, sin subsidiarias), con sus valores × escala, redondeados, mínimo 1"
+    variantes:
+      colores: "colores de la ficha (los dos colores alternados de Rojas en la parte local) y los 2 grupos de la lámina (1–6 | 7–21)"
+      grupos: "un solo color en las 26 cuerdas y las 6 categorías como 6 grupos (1–6 | 7–10 | 11–12 | 13 | 14–17 | 18 | 19–21 | 22–24 | 25 | 26)"
+    escalas: [1.0, 0.25, 0.5, 2.0, azar]           # azar: log-uniforme en [0,2; 5], uno por ensayo; 1,0 es la referencia
+    dano: [0.0, 0.2]                               # generador principal de daños de plantados.py
+    ensayos_por_celda: 20                          # 5 escalas × 2 daños × 2 variantes × 20 = 400 plantados
+    semilla_ensayos: 20261128
+  controles: "cada una de las 448 fichas del corpus, barajada una vez con N1-01 (semilla propia): 448 controles sin señal"
+  metricas:
+    R5_reales: "puesto de cada plantado entre las 448 fichas reales (sin su anfitrión), ordenadas por −log10 p + 1e-6·T; R@5 = fracción en los 5 primeros (IC de Wilson)"
+    R5_barajados: "lo mismo contra los 448 controles (lo que se hacía antes; se reporta al lado)"
+    FPR: "fracción de controles con p ≤ 0,05 (y ≤ 0,01)"
+    CB01: >-
+      en los mismos plantados se corre CB-01 tal como está (N3-01, N0-02 y N1-24 con sus parámetros congelados, plantilla
+      ficha_QU10001, B = 1000 fijas, sentido «mejor», regla del corpus) y se ubica entre las 448 fichas de la etapa 5
+      (P0-principal) sin su anfitrión. Se espera que CB-01 encuentre la escala 1 y no las otras.
+  minimo_para_presentar:
+    R5_reales_dano20_escalas_distintas_de_1: 0.50  # juntando 0,25, 0,5, 2 y azar y las dos variantes (n = 160)
+    FPR_005_max: 0.07                              # 0,05 más dos errores típicos con n = 448
+    regla: "si falla cualquiera de los dos, VF-01 se reporta como «no validado» y su corrida en el corpus NO se presenta como hallazgo"
+  orden: >-
+    el R@5 contra los reales necesita los p del corpus, así que se calculan en la misma corrida; el veredicto de la
+    validación se escribe primero, con estas reglas, antes de mirar el top 10 del corpus.
+
+# ---------------------------------------------------------------------------------------------------------
+# 5. Corrida en el corpus y lectura
+# ---------------------------------------------------------------------------------------------------------
+corpus:
+  fichas: "las 448 fichas de la familia de CB-01 (salidas/etapa5, P0-principal), corpus oficial"
+  correccion_multiple: "Benjamini–Hochberg sobre p_VF01 de las 448 (las no evaluables entran con p = 1)"
+  umbrales_q: [0.05, 0.20]
+  esperado_por_azar: "se reporta cuántas tienen p ≤ 0,05 y p ≤ 0,01 frente a 0,05·448 y 0,01·448 (con p conservador es una cota)"
+  reporte_por_candidato: "top 10 por −log10 p + 1e-6·T: lectura, sentido, cuerdas del segmento, largos, totales y proporciones, espacios y colores, p_i, p_ii, q"
+  cruces: "con el top 5 oficial y el top 10 de CB-01 (P0-principal); procedencia del top 10 (¿Lima e Ica, como dijo Rojas?)"
+lectura:
+  - "VF-01 validado y q < 0,05: «posible variante del formato local», exploratoria y posterior; no entra al top 5 oficial"
+  - "VF-01 validado y 0,05 ≤ q < 0,20: «candidato a variante para revisar»"
+  - "VF-01 validado y ningún q < 0,20: «no se encontraron variantes del formato local más allá del azar», con la potencia medida en la validación"
+  - "VF-01 no validado: se dice así y solo se describe lo que salió, sin llamarlo hallazgo"
+honestidad:
+  - "se reporta salga como salga, también si no encuentra nada o si VF-01 no pasa la validación"
+  - "no se cambia ningún parámetro después de ver el corpus; un cambio necesario se anota abajo como desviación, con hora y motivo, y se reporta también lo preregistrado"
+  - "ningún código de quipu en archivos de git: los resultados con códigos van a salidas/vf01/"
+desviaciones:
+  - hora_lima: "14:20"
+    que: "procedimiento: la primera corrida (validación y corpus) se hizo con el código de VF-01 todavía sin commit"
+    motivo: "error de orden; lo señaló la revisión independiente"
+    como_se_corrige: >-
+      se hace commit del código y se repite la corrida completa desde ese commit; se comprueba que da los mismos p y T que
+      la primera (si no, vale la segunda y se dice). Desde ahora el script se niega a correr si el código de VF-01 tiene
+      cambios sin commit, y guarda la versión del código en resumen_sin_codigos.json.
+  - hora_lima: "14:20"
+    que: "sensibilidades POSTERIORES a ver el corpus (no cambian el veredicto ni la lectura preregistrada; se reportan al lado)"
+    lista:
+      sin_motivo: >-
+        usar_motivo = false (S = −D_prop). Motivo: la revisión independiente mostró con quipus sintéticos que el término de
+        motivos deja ganarle al nulo (i) a quipus con los largos del formato y grupos de valores parecidos, aunque las
+        proporciones sean al azar (p ≤ 0,05 en 23 a 47 % de esos casos). Regla: nada se llama «variante» si no pasa también esta versión.
+      tolerancia_2: "tolerancia_largo = 2, para ver si la ausencia se debe a lo estricto del filtro de largos"
+      controles_orden_de_grupos: >-
+        448 controles más, con el orden de los grupos barajado (N1-30a: cada grupo conserva sus valores). Son una referencia
+        más justa de «lo esperado por azar» que 0,05·448, porque la mayoría de los quipus no tiene ningún segmento.
+  - hora_lima: "14:20"
+    que: "arreglos de reporte que no cambian ningún p"
+    lista:
+      - "procedencia → región con palabras enteras y una lista explícita de sitios (antes «Arica» contaba como Ica e «Incahuasi» y «Huaquerones», de Lima, como «otra»)"
+      - "CB-01 en los plantados: las barajadas sin puntaje no cuentan (como robustez.evaluar); con estos detectores no hay ninguna"
+      - "el top 10 lleva largos, totales, proporciones, bordes de grupo y de color y colores de cada tramo"
